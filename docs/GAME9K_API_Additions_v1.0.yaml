@@ -1,0 +1,169 @@
+openapi: 3.1.0
+info:
+  title: GAME9K Admin and Creator API Additions
+  version: 1.0.0-draft
+  description: >-
+    Additive implementation draft that extends GAME9K_API_OpenAPI_v1.0.yaml.
+    These operations are not present in the baseline contract until reviewed,
+    implemented, tested and versioned. No funding execution endpoints are defined.
+servers:
+  - url: https://api.game9k.com/v1
+security:
+  - bearerAuth: []
+paths:
+  /creator/games:
+    post:
+      operationId: createCreatorGame
+      summary: Create a draft game owned by the caller's studio
+      responses:
+        '201': {description: Draft created}
+        '403': {description: Caller lacks studio permission}
+  /creator/games/{gameId}/versions:
+    post:
+      operationId: createGameVersion
+      summary: Create a draft version and attach immutable build metadata
+      parameters:
+        - in: path
+          name: gameId
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version_no, runtime_type, build_ref, build_sha256, changelog]
+              properties:
+                version_no: {type: string, maxLength: 40}
+                runtime_type: {type: string, enum: [html5]}
+                build_ref: {type: string}
+                build_sha256: {type: string, pattern: '^[a-fA-F0-9]{64}$'}
+                changelog: {type: string, maxLength: 4000}
+      responses:
+        '201': {description: Draft version created}
+        '409': {description: Version number already exists}
+  /creator/submissions/{submissionId}/submit:
+    post:
+      operationId: submitCreatorSubmission
+      summary: Lock submission snapshot and place it in review queue
+      parameters:
+        - in: path
+          name: submissionId
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '202': {description: Submission queued for review}
+        '409': {description: Submission is not in draft state}
+  /admin/reviews:
+    get:
+      operationId: listAdminReviews
+      summary: List review tasks available to the authorized reviewer
+      parameters:
+        - in: query
+          name: status
+          schema: {type: string}
+        - in: query
+          name: cursor
+          schema: {type: string}
+      responses:
+        '200': {description: Review task page}
+        '403': {description: Reviewer role required}
+  /admin/reviews/{reviewId}/decision:
+    post:
+      operationId: recordReviewDecision
+      summary: Record rubric, conflict declaration and reviewer decision
+      parameters:
+        - in: path
+          name: reviewId
+          required: true
+          schema: {type: string, format: uuid}
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [conflict_declared, rubric_scores, decision, reason]
+              properties:
+                conflict_declared: {type: boolean, const: false}
+                rubric_scores:
+                  type: array
+                  items:
+                    type: object
+                    required: [rubric_key, score, evidence_ref]
+                    properties:
+                      rubric_key: {type: string}
+                      score: {type: number, minimum: 1, maximum: 5}
+                      evidence_ref: {type: string}
+                decision: {type: string, enum: [accept, accept_with_conditions, request_changes, reject]}
+                reason: {type: string, minLength: 10, maxLength: 4000}
+      responses:
+        '201': {description: Decision recorded and audited}
+        '409': {description: Review already decided or conflict policy failed}
+  /admin/games/{gameId}/publish:
+    post:
+      operationId: publishApprovedGame
+      summary: Separate approver publishes an approved version to catalog
+      parameters:
+        - in: path
+          name: gameId
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200': {description: Game version published}
+        '403': {description: Publisher/approver role required}
+        '409': {description: Review or safety prerequisites incomplete}
+  /admin/milestones/{milestoneId}/decision:
+    post:
+      operationId: decideMilestoneEvidence
+      summary: Review milestone evidence and record a verified decision
+      parameters:
+        - in: path
+          name: milestoneId
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision, reason]
+              properties:
+                decision: {type: string, enum: [accepted, accepted_with_conditions, changes_requested, rejected]}
+                reason: {type: string, minLength: 10, maxLength: 4000}
+                evidence_refs: {type: array, items: {type: string}}
+      responses:
+        '201': {description: Decision recorded and audited}
+        '409': {description: Evidence is not in a reviewable state}
+  /admin/audit-events:
+    get:
+      operationId: listAuditEvents
+      summary: Search append-only administrative audit events
+      parameters:
+        - in: query
+          name: object_type
+          schema: {type: string}
+        - in: query
+          name: object_id
+          schema: {type: string}
+        - in: query
+          name: cursor
+          schema: {type: string}
+      responses:
+        '200': {description: Audit event page}
+        '403': {description: Audit permission required}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    IdempotencyKey:
+      in: header
+      name: Idempotency-Key
+      required: true
+      schema: {type: string, minLength: 8, maxLength: 128}

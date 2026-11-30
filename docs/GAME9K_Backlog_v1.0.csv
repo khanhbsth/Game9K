@@ -1,0 +1,35 @@
+ID,Epic,Priority,Role,User Story,Acceptance Criteria,Dependency,Status
+G9K-001,Platform Foundation,P0,Engineering,As an engineer I need local dev and CI environments so changes are reproducible,"CI runs lint, typecheck, unit tests and migration check; secrets are not in repo",None,Ready
+G9K-002,Identity,P0,Learner,As a learner I can sign in and manage a minimal profile,"OIDC session; profile endpoint; logout; account status enforced",G9K-001,Ready
+G9K-003,Identity & Safety,P0,Guardian,As a guardian I can be linked to a dependent under verified policy,"Pending/verified/revoked states; no guardian claim accepted from client",G9K-002,Ready
+G9K-004,Identity & Safety,P0,Learner,As a learner I can manage privacy and leaderboard opt-in,"Default opt-out; consent policy version captured; withdrawal is recorded",G9K-002,Ready
+G9K-005,Catalog,P0,Learner,As a learner I can browse published games only,"Draft/review/suspended games never appear in learner API; pagination is stable",G9K-001,Ready
+G9K-006,Discovery,P0,Learner,As a learner I can filter by age band and learning goal,"Filters compose; audience/safety rules are enforced server-side",G9K-005,Ready
+G9K-007,Game Detail,P0,Learner,As a learner I can assess a game before playing,"Detail shows objectives, audience, duration, device and safety metadata",G9K-005,Ready
+G9K-008,Game Runtime,P0,Learner,As a learner I can launch an approved HTML5 game safely,"Single-use short-lived ticket; isolated origin; exact-origin messaging; expiry enforced",G9K-007,Ready
+G9K-009,Game SDK,P0,Creator,As a studio I can emit supported game events,"SDK sends allowlisted events only; no XP APIs; ticket kept in memory",G9K-008,Ready
+G9K-010,Game Runtime,P0,Engineering,As the platform I can reject event replay and invalid sequence,"Event ID/session/sequence validated; duplicate is idempotent or rejected; rate limits active",G9K-009,Ready
+G9K-011,Learning Record,P0,Learner,As a learner I can see verified learning progress,"Only server-verified evidence creates verified record; pending/rejected state visible",G9K-010,Ready
+G9K-012,Loyalty,P0,Learner,As a learner I earn XP for verified outcomes,"Rules are server-side/versioned; ledger append-only; idempotency prevents double award",G9K-011,Ready
+G9K-013,Loyalty,P0,Learner,As a learner I can see level, streak and badges,"Passport totals are derived from ledger and award records; safe rest policy documented",G9K-012,Ready
+G9K-014,Loyalty,P1,Learner,As a learner I can complete daily and weekly quests,"Quest eligibility and completion evaluated server-side; daily caps enforced",G9K-012,Ready
+G9K-015,Creator Studio,P0,Creator,As a studio I can create a game and version draft,"Studio-scoped ownership; unique version number; build hash recorded",G9K-002,Ready
+G9K-016,Creator Studio,P0,Creator,As a studio I can submit a game for curation,"Submission snapshot locks required fields and creates a review task",G9K-015,Ready
+G9K-017,Curation,P0,Reviewer,As a reviewer I can see only assigned review tasks,"Reviewer scope enforced by backend; conflict declaration captured",G9K-016,Ready
+G9K-018,Curation,P0,Reviewer,As a reviewer I can score a game using a rubric,"Every mandatory rubric item has score and evidence; incomplete rubric blocks decision",G9K-017,Ready
+G9K-019,Curation,P0,Reviewer,As a reviewer I can request changes or reject with reason,"Reason code and comments required; creator sees feedback; decision audited",G9K-018,Ready
+G9K-020,Curation,P0,Approver,As a separate approver I can publish an approved version,"Creator/reviewer cannot self-publish; safety checklist complete; publish event audited",G9K-019,Ready
+G9K-021,Admin CMS,P0,Moderator,As a moderator I can triage user reports,"Severity/SLA/assignment/status recorded; moderation decision has reason",G9K-001,Ready
+G9K-022,Admin CMS,P0,Admin,As an admin I can inspect immutable audit events,"Filters by actor/object/time; no update/delete API exists",G9K-001,Ready
+G9K-023,Launchpad Showcase,P1,Creator,As a creator I can draft a project page and version plan,"Project/version/milestone scope, risks and public update fields validated",G9K-015,Ready
+G9K-024,Launchpad Showcase,P1,Reviewer,As a reviewer I can vet a project for public display,"Required disclosure/risk checks; approval record; no financial execution",G9K-023,Ready
+G9K-025,Launchpad Showcase,P1,Learner,As a user I can view a published project's versions and milestones,"Planned vs submitted vs verified states distinguished; history retained",G9K-024,Ready
+G9K-026,Launchpad Showcase,P1,User,As a user I can register non-binding interest,"Explicit non-binding disclosure and policy version; no payment or pledge",G9K-025,Ready
+G9K-027,Launchpad Showcase,P1,Reviewer,As a reviewer I can verify milestone evidence,"Acceptance criteria checklist; evidence references; reasoned decision; audit",G9K-023,Ready
+G9K-028,Analytics,P1,Product,As a product owner I can track activation and retention,"Event taxonomy documented; privacy-safe cohorts; consent respected",G9K-005,Ready
+G9K-029,Security,P0,Security,As a security reviewer I can test runtime isolation,"CSP, sandbox, origin checks, token expiry, file scan and dependency scan pass",G9K-008,Ready
+G9K-030,Operations,P0,Operations,As operations I can observe errors and recover service,"Correlation IDs, dashboards, alerting, backup restore test and incident playbook",G9K-001,Ready
+G9K-031,Launchpad Gate,P0,Legal/Finance,As governance I can keep execution disabled until approvals,"MVP DB constraint blocks execution_enabled=true; prod flag OFF; no money routes",G9K-001,Ready
+G9K-032,Accessibility,P1,Learner,As a learner using assistive technology I can navigate the portal,"Keyboard support, focus visibility, semantic labels and contrast checks pass",G9K-005,Ready
+G9K-033,QA,P0,QA,As QA I can run end-to-end regression for core flows,"Automated flows cover sign-in, browse, launch, verified progress, XP, curation and report",G9K-008,Ready
+G9K-034,Release,P0,Release Manager,As release manager I can deploy progressively and roll back,"Dev/staging/UAT gates; backward-compatible migrations; canary and rollback documented",G9K-030,Ready

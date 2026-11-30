@@ -1,0 +1,10 @@
+{
+  "event_id": "9f0d1053-56f4-4f03-8c3f-4a6fca8f6311",
+  "event_type": "learning_objective_completed",
+  "sequence": 2,
+  "occurred_at": "2026-12-01T10:30:00Z",
+  "payload": {
+    "objective_key": "math.fractions.level_01",
+    "score": 0.92
+  }
+}
