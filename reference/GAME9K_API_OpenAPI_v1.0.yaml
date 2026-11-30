@@ -1,0 +1,302 @@
+openapi: 3.1.0
+info:
+  title: GAME9K Core API
+  version: 1.0.0
+  description: >-
+    Reference API for GAME9K Portal, Passport, Creator Studio and Launchpad showcase.
+    Funding execution is intentionally not exposed in this MVP contract.
+servers:
+  - url: https://api.game9k.com/v1
+security:
+  - bearerAuth: []
+paths:
+  /me:
+    get:
+      summary: Get current user profile
+      operationId: getMe
+      responses:
+        '200':
+          description: Current user profile
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/UserProfile'}
+  /games:
+    get:
+      summary: Search published games
+      operationId: listGames
+      parameters:
+        - in: query
+          name: q
+          schema: {type: string, maxLength: 120}
+        - in: query
+          name: learning_goal
+          schema: {type: string}
+        - in: query
+          name: age_band
+          schema: {type: string}
+        - in: query
+          name: cursor
+          schema: {type: string}
+      responses:
+        '200':
+          description: Published games only
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/GameCard'}
+                  next_cursor: {type: [string, 'null']}
+  /games/{gameId}:
+    get:
+      summary: Get game detail
+      operationId: getGame
+      parameters:
+        - $ref: '#/components/parameters/GameId'
+      responses:
+        '200':
+          description: Game detail and safety metadata
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/GameDetail'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /game-sessions/launch:
+    post:
+      summary: Create a short-lived game launch ticket
+      operationId: createGameLaunch
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [game_id, game_version_id]
+              properties:
+                game_id: {type: string, format: uuid}
+                game_version_id: {type: string, format: uuid}
+      responses:
+        '201':
+          description: Launch ticket created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LaunchTicket'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /game-sessions/{sessionId}/events:
+    post:
+      summary: Submit a validated game event
+      operationId: submitGameEvent
+      parameters:
+        - in: path
+          name: sessionId
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/GameEvent'}
+      responses:
+        '202': {description: Event accepted for verification}
+        '409': {description: Duplicate or out-of-order event}
+        '422': {description: Invalid event schema}
+  /passport:
+    get:
+      summary: Get passport summary
+      operationId: getPassport
+      responses:
+        '200':
+          description: XP total, level, streak and badges derived from server records
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PassportSummary'}
+  /passport/ledger:
+    get:
+      summary: Get XP ledger page
+      operationId: getXpLedger
+      parameters:
+        - in: query
+          name: cursor
+          schema: {type: string}
+      responses:
+        '200':
+          description: Current user's ledger entries
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/XpLedgerEntry'}
+                  next_cursor: {type: [string, 'null']}
+  /quests:
+    get:
+      summary: List quests assigned to the current user
+      operationId: listQuests
+      responses:
+        '200':
+          description: Assigned quests
+  /creator/submissions:
+    post:
+      summary: Create a game submission draft
+      operationId: createSubmission
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [game_id, game_version_id, ip_declaration_ref]
+              properties:
+                game_id: {type: string, format: uuid}
+                game_version_id: {type: string, format: uuid}
+                ip_declaration_ref: {type: string}
+      responses:
+        '201': {description: Submission draft created}
+  /projects:
+    get:
+      summary: List published Launchpad projects
+      operationId: listProjects
+      responses:
+        '200':
+          description: Published project cards; no transaction functionality
+  /projects/{projectId}:
+    get:
+      summary: Get project page, versions and milestone status
+      operationId: getProject
+      parameters:
+        - in: path
+          name: projectId
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200': {description: Project page}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /projects/{projectId}/interest:
+    post:
+      summary: Register non-binding interest in a project/round
+      operationId: registerProjectInterest
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [funding_round_id, consent_policy_version]
+              properties:
+                funding_round_id: {type: string, format: uuid}
+                consent_policy_version: {type: string}
+                explicitly_non_binding: {type: boolean, const: true}
+      responses:
+        '201': {description: Non-binding interest recorded; no payment or investment commitment}
+        '409': {description: Already registered}
+  /milestones/{milestoneId}/evidence:
+    post:
+      summary: Submit evidence for a project milestone
+      operationId: submitMilestoneEvidence
+      parameters:
+        - in: path
+          name: milestoneId
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [evidence_ref, evidence_type]
+              properties:
+                evidence_ref: {type: string}
+                evidence_type: {type: string}
+                notes: {type: string, maxLength: 2000}
+      responses:
+        '202': {description: Evidence queued for review}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    GameId:
+      in: path
+      name: gameId
+      required: true
+      schema: {type: string, format: uuid}
+    IdempotencyKey:
+      in: header
+      name: Idempotency-Key
+      required: true
+      schema: {type: string, minLength: 8, maxLength: 128}
+  responses:
+    NotFound:
+      description: Resource not found
+    Forbidden:
+      description: Access denied by role, ownership, age or consent policy
+  schemas:
+    UserProfile:
+      type: object
+      properties:
+        user_id: {type: string, format: uuid}
+        display_name: {type: string}
+        age_band: {type: [string, 'null']}
+        locale: {type: string}
+    GameCard:
+      type: object
+      required: [game_id, title, audience, learning_goals]
+      properties:
+        game_id: {type: string, format: uuid}
+        title: {type: string}
+        cover_url: {type: [string, 'null'], format: uri}
+        audience: {type: object}
+        learning_goals: {type: array, items: {type: string}}
+        estimated_minutes: {type: [integer, 'null']}
+    GameDetail:
+      allOf:
+        - $ref: '#/components/schemas/GameCard'
+        - type: object
+          properties:
+            description: {type: string}
+            safety_metadata: {type: object}
+            current_version: {type: string}
+            supported_devices: {type: array, items: {type: string}}
+    LaunchTicket:
+      type: object
+      required: [session_id, launch_url, expires_at]
+      properties:
+        session_id: {type: string, format: uuid}
+        launch_url: {type: string, format: uri}
+        expires_at: {type: string, format: date-time}
+    GameEvent:
+      type: object
+      required: [event_id, event_type, sequence, occurred_at, payload]
+      properties:
+        event_id: {type: string, format: uuid}
+        event_type: {type: string}
+        sequence: {type: integer, minimum: 1}
+        occurred_at: {type: string, format: date-time}
+        payload: {type: object}
+    PassportSummary:
+      type: object
+      properties:
+        xp_total: {type: integer, minimum: 0}
+        level: {type: integer, minimum: 1}
+        streak_days: {type: integer, minimum: 0}
+        badges_count: {type: integer, minimum: 0}
+        next_level_xp: {type: integer}
+    XpLedgerEntry:
+      type: object
+      properties:
+        ledger_id: {type: string, format: uuid}
+        quantity: {type: integer}
+        event_type: {type: string}
+        source_ref: {type: string}
+        created_at: {type: string, format: date-time}

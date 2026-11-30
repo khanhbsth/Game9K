@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GAME9K SDK Integration Example</title>
+</head>
+<body>
+  <main>
+    <h1>Ví dụ tích hợp GAME9K</h1>
+    <p>Đây là ví dụ giao diện minh họa. Import SDK đã build từ package trong môi trường game thực tế.</p>
+    <button id="start">Bắt đầu game</button>
+    <button id="complete-objective">Hoàn thành mục tiêu</button>
+    <button id="complete-game">Kết thúc game</button>
+    <pre id="status" aria-live="polite">Đang chờ GAME9K player shell...</pre>
+  </main>
+  <script type="module">
+    // Replace this import with the bundled SDK artifact in the studio's build pipeline.
+    // import { Game9KSDK } from "./dist/index.js";
+    const status = document.querySelector("#status");
+    status.textContent = "SDK package source: see src/index.ts. Do not paste ticket values here.";
+    for (const button of document.querySelectorAll("button")) button.disabled = true;
+  </script>
+</body>
+</html>
