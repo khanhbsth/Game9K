@@ -21,6 +21,9 @@ export class RolesGuard implements CanActivate {
 
     let scope: { type: string; id: string } | undefined;
     if (requirement.scopeType) {
+      if (requirement.scopeType !== 'studio' && requirement.scopeType !== 'project') {
+        throw new ForbiddenException('Unsupported resource scope type.');
+      }
       const rawScopeId = request.params?.[requirement.scopeParam ?? 'scopeId'];
       const scopeId = Array.isArray(rawScopeId) ? rawScopeId[0] : rawScopeId;
       if (!scopeId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(scopeId)) {
