@@ -1,0 +1,43 @@
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import type { Request } from 'express';
+import { RolesAuthorizationService } from './roles-authorization.service';
+import { ROLE_REQUIREMENT_KEY, type RoleRequirement } from './roles.decorator';
+import type { AuthenticatedRequest } from './oidc-auth.guard';
+
+@Injectable()
+export class RolesGuard implements CanActivate {
+  constructor(
+    private readonly reflector: Reflector,
+    private readonly authorization: RolesAuthorizationService,
+  ) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const requirement = this.reflector.getAllAndOverride<RoleRequirement>(
+      ROLE_REQUIREMENT_KEY,
+      [context.getHandler(), context.getClass()],
+    );
+    if (!requirement?.roles?.length) return true;
+
+    const request = context.switchToHttp().getRequest<Request & AuthenticatedRequest>();
+    const subject = request.auth?.sub;
+    if (typeof subject !== 'string' || !subject) {
+      throw new UnauthorizedException('Authenticated identity is missing.');
+    }
+
+    let scope: { type: string; id: string } | undefined;
+    if (requirement.scopeType) {
+      const scopeId = request.params?.[requirement.scopeParam ?? 'scopeId'];
+      if (!scopeId) throw new ForbiddenException('Required resource scope is missing.');
+      scope = { type: requirement.scopeType, id: scopeId };
+    }
+
+    return this.authorization.hasAnyRole(subject, requirement.roles, scope);
+  }
+}
