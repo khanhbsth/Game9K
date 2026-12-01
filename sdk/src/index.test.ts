@@ -82,6 +82,37 @@ describe("Game9KSDK bootstrap security", () => {
     expect(onError).toHaveBeenCalledOnce();
   });
 
+  it("rejects launch tickets that are blank, oversized, or contain whitespace", () => {
+    for (const launchTicket of ["   ", "ticket with whitespace", "x".repeat(8193)]) {
+      launch(makeBootstrap({ launch_ticket: launchTicket }));
+      expect(sdk.isReady()).toBe(false);
+    }
+    expect(onReady).not.toHaveBeenCalled();
+    expect(onError).toHaveBeenCalledTimes(3);
+  });
+
+  it("rejects API base URLs containing credentials, query strings, or fragments", () => {
+    const invalidUrls = [
+      "https://user:password@api.game9k.test/v1",
+      "https://api.game9k.test/v1?redirect=https://attacker.example",
+      "https://api.game9k.test/v1#fragment",
+    ];
+    for (const api_base_url of invalidUrls) {
+      launch(makeBootstrap({ api_base_url }));
+      expect(sdk.isReady()).toBe(false);
+    }
+    expect(onReady).not.toHaveBeenCalled();
+    expect(onError).toHaveBeenCalledTimes(invalidUrls.length);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("rejects a launch ticket with an expired timestamp", () => {
+    launch(makeBootstrap({ expires_at: new Date(Date.now() - 1_000).toISOString() }));
+    expect(sdk.isReady()).toBe(false);
+    expect(onReady).not.toHaveBeenCalled();
+    expect(onError).toHaveBeenCalledOnce();
+  });
+
   it("ignores bootstrap messages from an untrusted origin", () => {
     messageHandler?.({
       source: parent,
