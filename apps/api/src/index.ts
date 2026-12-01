@@ -1,31 +1,54 @@
 import 'reflect-metadata';
-import express = require('express');
+import type { Request, Response } from 'express';
 import { NestFactory } from '@nestjs/core';
+import type { INestApplication } from '@nestjs/common';
 import { ExpressAdapter } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 import { configureApp } from './app-config';
 import { resolveWebOrigin } from './cors-config';
 
-const server = express();
-
-const ready = NestFactory.create(
-  AppModule,
-  new ExpressAdapter(server),
-  {
-    cors: {
-      origin: resolveWebOrigin(process.env.NODE_ENV, process.env.WEB_ORIGIN),
-      credentials: true,
+async function bootstrapApp(): Promise<INestApplication> {
+  const app = await NestFactory.create(
+    AppModule,
+    new ExpressAdapter(),
+    {
+      cors: {
+        origin: resolveWebOrigin(process.env.NODE_ENV, process.env.WEB_ORIGIN),
+        credentials: true,
+      },
     },
-  },
-).then(async (app) => {
+  );
+
   configureApp(app);
   await app.init();
   return app;
-});
+}
 
-// Hold requests until Nest has finished registering middleware and routes.
-server.use((request, response, next) => {
-  void ready.then(() => next(), next);
-});
+/**
+ * Creates a Vercel-compatible request handler.
+ *
+ * The Nest application is initialized once per warm function instance and the
+ * same initialization promise is shared by concurrent cold-start requests.
+ */
+export function createServerlessHandler(
+  createApp: () => Promise<INestApplication>,
+): (request: Request, response: Response) => Promise<void> {
+  let appPromise: Promise<INestApplication> | undefined;
 
-export default server;
+  return async (request: Request, response: Response): Promise<void> => {
+    if (!appPromise) {
+      appPromise = createApp().catch((error: unknown) => {
+        // Permit a later invocation to retry initialization after a transient
+        // bootstrap failure instead of permanently caching a rejected promise.
+        appPromise = undefined;
+        throw error;
+      });
+    }
+
+    const app = await appPromise;
+    const expressHandler = app.getHttpAdapter().getInstance();
+    expressHandler(request, response);
+  };
+}
+
+export default createServerlessHandler(bootstrapApp);
