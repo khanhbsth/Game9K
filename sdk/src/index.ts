@@ -167,6 +167,9 @@ export class Game9KSDK {
   private isRetryable(error: unknown): boolean { return error instanceof RetryableGame9KError; }
   private rollbackSequence(packet: EventPacket): void { if (this.sequence === packet.sequence) this.sequence -= 1; }
   private async postPacket(packet: EventPacket): Promise<Game9KEventReceipt> {
+    if (!isEventPacketWithinSizeLimit(packet)) {
+      throw new Error(`GAME9K event packet exceeds ${MAX_EVENT_PACKET_BYTES} bytes.`);
+    }
     const state = this.bootstrap;
     if (!state || !this.isReady()) throw new Error("GAME9K launch ticket has expired; event was not sent.");
     let response: Response;
