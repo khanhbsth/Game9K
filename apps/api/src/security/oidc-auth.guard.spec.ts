@@ -17,9 +17,10 @@ describe('Supabase Auth bearer verification', () => {
   });
 
   function context(authorization?: string): any {
+    const request = { headers: authorization ? { authorization } : {} };
     return {
       switchToHttp: () => ({
-        getRequest: () => ({ headers: authorization ? { authorization } : {} }),
+        getRequest: () => request,
       }),
     };
   }
