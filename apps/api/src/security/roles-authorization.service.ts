@@ -1,14 +1,10 @@
-import { Injectable, OnModuleDestroy, ServiceUnavailableException } from '@nestjs/common';
-import { Pool } from 'pg';
+import { Injectable, OnModuleDestroy } from '@nestjs/common';
+import { closeDatabasePool, getDatabasePool } from '../database.pool';
 
 @Injectable()
 export class RolesAuthorizationService implements OnModuleDestroy {
-  private pool?: Pool;
-
-  private getPool(): Pool {
-    if (!process.env.DATABASE_URL) throw new ServiceUnavailableException('Authorization database is not configured.');
-    this.pool ??= new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
-    return this.pool;
+  private getPool() {
+    return getDatabasePool('Authorization database is not configured.');
   }
 
   private isUuid(value: unknown): value is string {
@@ -55,5 +51,5 @@ export class RolesAuthorizationService implements OnModuleDestroy {
     }
   }
 
-  async onModuleDestroy(): Promise<void> { await this.pool?.end(); }
+  async onModuleDestroy(): Promise<void> { await closeDatabasePool(); }
 }
