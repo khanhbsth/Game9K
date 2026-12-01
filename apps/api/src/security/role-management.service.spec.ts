@@ -6,6 +6,12 @@ describe('RoleManagementService security boundaries', () => {
   const internals = service as unknown as {
     isUuid(value: string): boolean;
     validateScope(scopeType: string, scopeId: string | null): void;
+    validateGrantInput(input: {
+      actorSubject: string;
+      targetSubject: string;
+      roleKey: string;
+      expiresAt?: Date;
+    }): void;
     requirePlatformAdminForSensitiveRole(actor: { is_platform_admin: boolean }, roleKey: string): void;
   };
 
@@ -13,6 +19,7 @@ describe('RoleManagementService security boundaries', () => {
     expect(internals.isUuid('00000000-0000-4000-8000-000000000001')).toBe(true);
     expect(internals.isUuid('not-a-uuid')).toBe(false);
     expect(internals.isUuid('00000000-0000-0000-0000-000000000001')).toBe(false);
+    expect(internals.isUuid(123 as unknown as string)).toBe(false);
   });
 
   it('does not let security admins grant or revoke platform_admin', () => {
@@ -35,6 +42,23 @@ describe('RoleManagementService security boundaries', () => {
     expect(() => internals.validateScope('global', '00000000-0000-4000-8000-000000000001')).toThrow(ForbiddenException);
     expect(() => internals.validateScope('studio', null)).toThrow(ForbiddenException);
     expect(() => internals.validateScope('project', 'not-a-uuid')).toThrow(ForbiddenException);
+    expect(() => internals.validateScope('studio', 123 as unknown as string)).toThrow(ForbiddenException);
+  });
+
+  it('rejects malformed subjects and role keys at the service boundary', () => {
+    const valid = { actorSubject: 'actor-1', targetSubject: 'target-1', roleKey: 'studio_editor' };
+    expect(() => internals.validateGrantInput(valid)).not.toThrow();
+    expect(() => internals.validateGrantInput({ ...valid, actorSubject: '   ' })).toThrow(ForbiddenException);
+    expect(() => internals.validateGrantInput({ ...valid, targetSubject: 'x'.repeat(256) })).toThrow(ForbiddenException);
+    expect(() => internals.validateGrantInput({ ...valid, roleKey: 'Platform Admin' })).toThrow(ForbiddenException);
+  });
+
+  it('requires expiry to be a valid future Date instance', () => {
+    const valid = { actorSubject: 'actor-1', targetSubject: 'target-1', roleKey: 'studio_editor' };
+    expect(() => internals.validateGrantInput({ ...valid, expiresAt: new Date(Date.now() + 60_000) })).not.toThrow();
+    expect(() => internals.validateGrantInput({ ...valid, expiresAt: new Date('invalid') })).toThrow(ForbiddenException);
+    expect(() => internals.validateGrantInput({ ...valid, expiresAt: 'tomorrow' as unknown as Date })).toThrow(ForbiddenException);
+    expect(() => internals.validateGrantInput({ ...valid, expiresAt: new Date(Date.now() - 60_000) })).toThrow(ForbiddenException);
   });
 
   it('allows platform admins to manage platform_admin', () => {
