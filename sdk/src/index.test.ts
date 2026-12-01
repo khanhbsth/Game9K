@@ -181,6 +181,10 @@ describe("Game9KSDK event delivery", () => {
     expect(isEventPacketWithinSizeLimit(atLimit)).toBe(true);
     expect(isEventPacketWithinSizeLimit(overLimit)).toBe(false);
     expect(isEventPacketWithinSizeLimit(undefined)).toBe(false);
+    expect(isEventPacketWithinSizeLimit(1n)).toBe(false);
+    const circular: { self?: unknown } = {};
+    circular.self = circular;
+    expect(isEventPacketWithinSizeLimit(circular)).toBe(false);
   });
 
   it("keeps the same event ID and sequence when retrying a network failure", async () => {
