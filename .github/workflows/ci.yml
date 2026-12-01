@@ -27,6 +27,7 @@ jobs:
           node-version: 20
       - run: npm install
       - run: npm run typecheck
+      - run: npm run test
       - run: npm run build
       - name: Smoke test migrations from an empty database
         env:
