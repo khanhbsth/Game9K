@@ -23,6 +23,7 @@ export class RoleManagementService implements OnModuleDestroy {
     const scopeType = input.scopeType ?? 'global';
     const scopeId = input.scopeId ?? null;
     if (!input.actorSubject || !input.targetSubject || !input.roleKey) throw new ForbiddenException('Invalid role grant request.');
+    if (!['global', 'studio', 'project'].includes(scopeType)) throw new ForbiddenException('Unsupported role scope type.');
     if ((scopeType === 'global') !== (scopeId === null)) throw new ForbiddenException('Global roles cannot have a scope; scoped roles require a scope UUID.');
     if (scopeId !== null && !this.isUuid(scopeId)) throw new ForbiddenException('A valid scope UUID is required.');
     if (input.expiresAt && (!Number.isFinite(input.expiresAt.getTime()) || input.expiresAt.getTime() <= Date.now())) {
