@@ -1,3 +1,4 @@
+import { jest } from '@jest/globals';
 import type { INestApplication } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { createServerlessHandler } from './index';
