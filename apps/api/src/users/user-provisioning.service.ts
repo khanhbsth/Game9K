@@ -1,4 +1,4 @@
-import { Injectable, OnModuleDestroy, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { closeDatabasePool, getDatabasePool } from '../database.pool.js';
 
 export interface ProvisionedUser {
@@ -11,6 +11,8 @@ export interface ProvisionedUser {
 
 @Injectable()
 export class UserProvisioningService implements OnModuleDestroy {
+  private readonly logger = new Logger(UserProvisioningService.name);
+
   private getPool() {
     return getDatabasePool('User database is not configured.');
   }
@@ -36,9 +38,24 @@ export class UserProvisioningService implements OnModuleDestroy {
       if (user.status !== 'active') throw new UnauthorizedException('Account is not active.');
       return user;
     } catch (error) {
-      if (error instanceof UnauthorizedException || error instanceof ServiceUnavailableException) throw error;
+      if (error instanceof UnauthorizedException) throw error;
+      this.logDatabaseFailure(error);
       throw new ServiceUnavailableException('User provisioning unavailable.');
     }
+  }
+
+  private logDatabaseFailure(error: unknown): void {
+    // Log only allowlisted PostgreSQL/network diagnostics. Never log SQL, parameters,
+    // connection strings, JWTs, email addresses, or raw error messages.
+    const value = (error && typeof error === 'object' ? error : {}) as Record<string, unknown>;
+    const diagnostic: Record<string, string | number> = {};
+    for (const key of ['code', 'name', 'errno', 'syscall', 'severity', 'constraint', 'table', 'schema', 'routine']) {
+      const field = value[key];
+      if (typeof field === 'string' || (typeof field === 'number' && Number.isFinite(field))) {
+        diagnostic[key] = field;
+      }
+    }
+    this.logger.error(`User provisioning database operation failed: ${JSON.stringify(diagnostic)}`);
   }
 
   async onModuleDestroy(): Promise<void> {
