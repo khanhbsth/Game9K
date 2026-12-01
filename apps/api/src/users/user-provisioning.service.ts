@@ -1,4 +1,4 @@
-import { Injectable, OnModuleDestroy, UnauthorizedException } from '@nestjs/common';
+import { Injectable, OnModuleDestroy, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { closeDatabasePool, getDatabasePool } from '../database.pool';
 
 export interface ProvisionedUser {
