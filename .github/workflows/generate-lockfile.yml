@@ -11,9 +11,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Inspect peer dependency ranges
+      - name: Inspect compatible test toolchain
         run: |
-          npm view @nestjs/schematics@12.0.17 peerDependencies --json
-          npm view ts-jest@29.2.5 peerDependencies --json
-          npm view jest@30.5.2 peerDependencies --json
-          npm view typescript@6 version
+          npm view ts-jest version peerDependencies --json
+          npm view ts-jest@latest peerDependencies --json
+          npm view @nestjs/cli@12.0.15 peerDependencies --json
+          npm view @nestjs/testing@12.6.3 peerDependencies --json
+          npm view @types/node@26.6.11 version
