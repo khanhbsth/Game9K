@@ -15,7 +15,13 @@
     "strict": true,
     "noImplicitAny": true,
     "strictNullChecks": true,
-    "noFallthroughCasesInSwitch": true
+    "noFallthroughCasesInSwitch": true,
+    "ignoreDeprecations": "6.0",
+    "types": [
+      "node",
+      "jest"
+    ],
+    "rootDir": "./src"
   },
   "include": [
     "src/**/*.ts"
