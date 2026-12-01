@@ -24,9 +24,12 @@ export class RoleManagementService implements OnModuleDestroy {
     const scopeType = input.scopeType ?? 'global';
     const scopeId = input.scopeId ?? null;
     this.validateScope(scopeType, scopeId);
-    const client = await this.getPool().connect();
+    let client: PoolClient | undefined;
+    let transactionStarted = false;
     try {
+      client = await this.getPool().connect();
       await client.query('BEGIN');
+      transactionStarted = true;
       const actor = await this.requirePrivilegedActor(client, input.actorSubject);
       const target = await this.requireActiveUser(client, input.targetSubject);
       const role = await client.query('SELECT role_id FROM roles WHERE role_key = $1', [input.roleKey]);
@@ -50,13 +53,16 @@ export class RoleManagementService implements OnModuleDestroy {
         );
       }
       await client.query('COMMIT');
+      transactionStarted = false;
       return { user_role_id: inserted.rows[0]?.user_role_id ?? null, already_granted: !inserted.rows[0] };
     } catch (error) {
-      await client.query('ROLLBACK');
+      if (client && transactionStarted) {
+        try { await client.query('ROLLBACK'); } catch { /* Preserve the original failure. */ }
+      }
       if (error instanceof ForbiddenException || error instanceof NotFoundException) throw error;
       throw new ServiceUnavailableException('Could not grant role.');
     } finally {
-      client.release();
+      client?.release();
     }
   }
 
@@ -65,9 +71,12 @@ export class RoleManagementService implements OnModuleDestroy {
       throw new ForbiddenException('Invalid role management actor.');
     }
     if (!this.isUuid(userRoleId)) throw new NotFoundException('Role grant does not exist.');
-    const client = await this.getPool().connect();
+    let client: PoolClient | undefined;
+    let transactionStarted = false;
     try {
+      client = await this.getPool().connect();
       await client.query('BEGIN');
+      transactionStarted = true;
       const actor = await this.requirePrivilegedActor(client, actorSubject);
       const found = await client.query(
         `SELECT ur.user_role_id, ur.user_id, ur.scope_type, ur.scope_id, r.role_key
@@ -84,12 +93,15 @@ export class RoleManagementService implements OnModuleDestroy {
         [actor.user_id, userRoleId, JSON.stringify(found.rows[0])],
       );
       await client.query('COMMIT');
+      transactionStarted = false;
     } catch (error) {
-      await client.query('ROLLBACK');
+      if (client && transactionStarted) {
+        try { await client.query('ROLLBACK'); } catch { /* Preserve the original failure. */ }
+      }
       if (error instanceof ForbiddenException || error instanceof NotFoundException) throw error;
       throw new ServiceUnavailableException('Could not revoke role.');
     } finally {
-      client.release();
+      client?.release();
     }
   }
 
