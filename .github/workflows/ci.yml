@@ -3,9 +3,20 @@ on:
   pull_request:
   push:
     branches: [main, 'feature/**', 'feat/**']
+
+# CI only checks out source and runs tests; it does not need write access.
+permissions:
+  contents: read
+
+# Avoid spending runner minutes on superseded commits in the same ref.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:16
