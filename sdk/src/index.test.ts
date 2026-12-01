@@ -1,0 +1,160 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Game9KSDK, type LaunchBootstrap } from "./index";
+
+const sessionId = "00000000-0000-4000-8000-000000000001";
+const ticket = "opaque-launch-ticket-value";
+const parent = { postMessage: vi.fn() };
+let messageHandler: ((event: MessageEvent) => void) | undefined;
+let sdk: Game9KSDK;
+let onReady: ReturnType<typeof vi.fn>;
+let onError: ReturnType<typeof vi.fn>;
+
+function makeBootstrap(overrides: Partial<LaunchBootstrap> = {}): LaunchBootstrap {
+  return {
+    type: "game9k:launch",
+    session_id: sessionId,
+    launch_ticket: ticket,
+    api_base_url: "https://api.game9k.test/v1",
+    expires_at: new Date(Date.now() + 60_000).toISOString(),
+    ...overrides,
+  };
+}
+
+function launch(data: unknown = makeBootstrap()): void {
+  messageHandler?.({
+    source: parent,
+    origin: "https://portal.game9k.test",
+    data,
+  } as unknown as MessageEvent);
+}
+
+function createSdk(): Game9KSDK {
+  return new Game9KSDK({
+    trustedHostOrigins: ["https://portal.game9k.test"],
+    trustedApiOrigins: ["https://api.game9k.test"],
+    onReady,
+    onError,
+  });
+}
+
+beforeEach(() => {
+  messageHandler = undefined;
+  onReady = vi.fn();
+  onError = vi.fn();
+  parent.postMessage.mockClear();
+  vi.stubGlobal("window", {
+    parent,
+    addEventListener: vi.fn((_type: string, handler: (event: MessageEvent) => void) => { messageHandler = handler; }),
+    removeEventListener: vi.fn(),
+  });
+  vi.stubGlobal("fetch", vi.fn());
+  sdk = createSdk();
+  sdk.start();
+});
+
+afterEach(() => {
+  sdk.destroy();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("Game9KSDK bootstrap security", () => {
+  it("requires an explicit API origin allowlist", () => {
+    expect(() => new Game9KSDK({ trustedHostOrigins: ["https://portal.game9k.test"], trustedApiOrigins: [] }))
+      .toThrow(/trustedApiOrigins/);
+  });
+
+  it("does not accept an API origin outside the allowlist", () => {
+    launch(makeBootstrap({ api_base_url: "https://attacker.example/collect" }));
+    expect(sdk.isReady()).toBe(false);
+    expect(onReady).not.toHaveBeenCalled();
+    expect(onError).toHaveBeenCalledOnce();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("rejects malformed expiry and session identifiers", () => {
+    launch(makeBootstrap({ expires_at: "not-a-date" }));
+    expect(sdk.isReady()).toBe(false);
+    expect(onError).toHaveBeenCalledOnce();
+    onError.mockClear();
+    launch(makeBootstrap({ session_id: "not-a-uuid" }));
+    expect(sdk.isReady()).toBe(false);
+    expect(onError).toHaveBeenCalledOnce();
+  });
+
+  it("accepts a valid bootstrap and replies only to the trusted parent origin", () => {
+    launch();
+    expect(sdk.isReady()).toBe(true);
+    expect(onReady).toHaveBeenCalledWith(sessionId);
+    expect(parent.postMessage).toHaveBeenCalledWith(
+      { type: "game9k:ready", sdk_version: "1.0.0" },
+      "https://portal.game9k.test",
+    );
+  });
+
+  it("rejects a second bootstrap after initialization", () => {
+    launch();
+    launch(makeBootstrap({ launch_ticket: "second-ticket" }));
+    expect(onReady).toHaveBeenCalledOnce();
+    expect(onError).toHaveBeenCalledOnce();
+  });
+});
+
+describe("Game9KSDK event delivery", () => {
+  beforeEach(() => launch());
+
+  it("sends the launch ticket only to the configured API and accepts 2xx", async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 200 }));
+    const receipt = await sdk.gameStarted();
+    expect(receipt.accepted).toBe(true);
+    expect(receipt.status).toBe(200);
+    expect(fetch).toHaveBeenCalledWith(
+      "https://api.game9k.test/v1/game-sessions/" + sessionId + "/events",
+      expect.objectContaining({
+        method: "POST",
+        headers: expect.objectContaining({ Authorization: `Bearer ${ticket}` }),
+        credentials: "omit",
+        cache: "no-store",
+        referrerPolicy: "no-referrer",
+      }),
+    );
+  });
+
+  it("keeps the same event ID and sequence when retrying a network failure", async () => {
+    vi.mocked(fetch)
+      .mockRejectedValueOnce(new TypeError("offline"))
+      .mockResolvedValueOnce(new Response(null, { status: 202 }));
+    await expect(sdk.gameStarted()).rejects.toThrow(/Network failure/);
+    const first = JSON.parse(String(vi.mocked(fetch).mock.calls[0][1]?.body));
+    const receipt = await sdk.retryPending();
+    const second = JSON.parse(String(vi.mocked(fetch).mock.calls[1][1]?.body));
+    expect(receipt.event_id).toBe(first.event_id);
+    expect(second.event_id).toBe(first.event_id);
+    expect(second.sequence).toBe(first.sequence);
+  });
+
+  it("does not queue a deterministic 4xx and rolls sequence back", async () => {
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(new Response(null, { status: 400 }))
+      .mockResolvedValueOnce(new Response(null, { status: 202 }));
+    await expect(sdk.gameStarted()).rejects.toThrow(/400/);
+    await expect(sdk.retryPending()).rejects.toThrow(/no pending/i);
+    await sdk.gameStarted();
+    const packet = JSON.parse(String(vi.mocked(fetch).mock.calls[1][1]?.body));
+    expect(packet.sequence).toBe(1);
+  });
+
+  it("keeps a 5xx event pending for retry", async () => {
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(new Response(null, { status: 202 }));
+    await expect(sdk.gameStarted()).rejects.toThrow(/Temporary/);
+    await expect(sdk.retryPending()).resolves.toMatchObject({ accepted: true, status: 202 });
+  });
+
+  it("rejects NaN scores before sending", async () => {
+    await expect(sdk.learningObjectiveCompleted({ objective_key: "objective.one", score: Number.NaN }))
+      .rejects.toThrow(/finite number/);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});
