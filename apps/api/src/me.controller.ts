@@ -12,7 +12,9 @@ export class MeController {
   async getCurrentUser(@Req() request: Request & AuthenticatedRequest) {
     const claims = request.auth;
     if (!claims?.sub) throw new UnauthorizedException('Authenticated identity is missing.');
-    const user = await this.users.provisionOrSync(claims.sub, claims.email, claims.name);
+    // Only sync an email address when the identity provider explicitly marks it verified.
+    const verifiedEmail = claims.email_verified === true ? claims.email : undefined;
+    const user = await this.users.provisionOrSync(claims.sub, verifiedEmail, claims.name);
     return {
       user_id: user.user_id,
       identity_subject: user.identity_subject,
