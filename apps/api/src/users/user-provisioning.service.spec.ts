@@ -27,7 +27,7 @@ describe('UserProvisioningService', () => {
       ['sub', 'new@example.com', 'New Name'],
     );
     expect(query).toHaveBeenCalledWith(
-      expect.stringContaining("CASE WHEN users.status = 'active' THEN EXCLUDED.email_hash ELSE users.email_hash END"),
+      expect.stringContaining("CASE WHEN users.status = 'active' AND $2 IS NOT NULL THEN EXCLUDED.email_hash ELSE users.email_hash END"),
       expect.any(Array),
     );
 
