@@ -1,9 +1,10 @@
+import { jest } from '@jest/globals';
 import { ServiceUnavailableException } from '@nestjs/common';
 import { RolesAuthorizationService } from './roles-authorization.service';
 
 describe('RolesAuthorizationService', () => {
   const service = new RolesAuthorizationService();
-  const query = jest.fn<(sql: string, values?: unknown[]) => Promise<{ rowCount: number | null; rows: unknown[] }>>();
+  const query = jest.fn<(...args: any[]) => Promise<{ rowCount: number | null; rows: unknown[] }>>();
   const getPool = service as unknown as {
     getPool: () => { query: typeof query };
   };
