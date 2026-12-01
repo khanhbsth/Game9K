@@ -6,18 +6,12 @@ export class RolesAuthorizationService implements OnModuleDestroy {
   private pool?: Pool;
 
   private getPool(): Pool {
-    if (!process.env.DATABASE_URL) {
-      throw new ServiceUnavailableException('Authorization database is not configured.');
-    }
+    if (!process.env.DATABASE_URL) throw new ServiceUnavailableException('Authorization database is not configured.');
     this.pool ??= new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
     return this.pool;
   }
 
-  async hasAnyRole(
-    identitySubject: string,
-    roles: string[],
-    scope?: { type: string; id: string },
-  ): Promise<boolean> {
+  async hasAnyRole(identitySubject: string, roles: string[], scope?: { type: string; id: string }): Promise<boolean> {
     if (!identitySubject || roles.length === 0) return false;
     try {
       const result = await this.getPool().query(
@@ -31,23 +25,16 @@ export class RolesAuthorizationService implements OnModuleDestroy {
             AND (ur.expires_at IS NULL OR ur.expires_at > now())
             AND (
               (ur.scope_type = 'global' AND ur.scope_id IS NULL)
-              OR (
-                $3::text IS NOT NULL
-                AND ur.scope_type = $3
-                AND ur.scope_id = $4::uuid
-              )
+              OR ($3::text IS NOT NULL AND ur.scope_type = $3 AND ur.scope_id = $4::uuid)
             )
           LIMIT 1`,
         [identitySubject, roles, scope?.type ?? null, scope?.id ?? null],
       );
-      return result.rowCount > 0;
-    } catch (error) {
-      if (error instanceof ServiceUnavailableException) throw error;
+      return (result.rowCount ?? 0) > 0;
+    } catch {
       throw new ServiceUnavailableException('Authorization lookup unavailable.');
     }
   }
 
-  async onModuleDestroy(): Promise<void> {
-    await this.pool?.end();
-  }
+  async onModuleDestroy(): Promise<void> { await this.pool?.end(); }
 }
