@@ -36,7 +36,7 @@ describe('RolesGuard', () => {
   });
 
   it('passes resource scope for scoped role checks', async () => {
-    (reflector.getAllAndOverride as jest.Mock).mockReturnValue({
+    (reflector.getAllAndOverride as jest.Mock<(...args: any[]) => any>).mockReturnValue({
       roles: ['studio_editor'], scopeType: 'studio', scopeParam: 'scopeId',
     } satisfies RoleRequirement);
     await guard.canActivate(context);
@@ -46,27 +46,27 @@ describe('RolesGuard', () => {
   });
 
   it('rejects protected routes without an authenticated subject', async () => {
-    (reflector.getAllAndOverride as jest.Mock).mockReturnValue({ roles: ['admin'] });
+    (reflector.getAllAndOverride as jest.Mock<(...args: any[]) => any>).mockReturnValue({ roles: ['admin'] });
     request.auth = undefined;
     await expect(guard.canActivate(context)).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
   it('fails closed when a scoped route has no scope identifier', async () => {
-    (reflector.getAllAndOverride as jest.Mock).mockReturnValue({ roles: ['studio_editor'], scopeType: 'studio' });
+    (reflector.getAllAndOverride as jest.Mock<(...args: any[]) => any>).mockReturnValue({ roles: ['studio_editor'], scopeType: 'studio' });
     request.params = {};
     await expect(guard.canActivate(context)).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('rejects malformed scope identifiers before querying the database', async () => {
-    (reflector.getAllAndOverride as jest.Mock).mockReturnValue({ roles: ['studio_editor'], scopeType: 'studio' });
+    (reflector.getAllAndOverride as jest.Mock<(...args: any[]) => any>).mockReturnValue({ roles: ['studio_editor'], scopeType: 'studio' });
     request.params = { scopeId: 'not-a-uuid' };
     await expect(guard.canActivate(context)).rejects.toBeInstanceOf(ForbiddenException);
     expect(authorization.hasAnyRole).not.toHaveBeenCalled();
   });
 
   it('denies when no matching role grant exists', async () => {
-    (reflector.getAllAndOverride as jest.Mock).mockReturnValue({ roles: ['admin'] });
-    (authorization.hasAnyRole as jest.Mock).mockResolvedValue(false);
+    (reflector.getAllAndOverride as jest.Mock<(...args: any[]) => any>).mockReturnValue({ roles: ['admin'] });
+    (authorization.hasAnyRole as jest.Mock<(...args: any[]) => Promise<boolean>>).mockResolvedValue(false);
     await expect(guard.canActivate(context)).rejects.toBeInstanceOf(ForbiddenException);
   });
 });
