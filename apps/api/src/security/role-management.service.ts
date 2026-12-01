@@ -20,13 +20,10 @@ export class RoleManagementService implements OnModuleDestroy {
   }
 
   async grant(input: RoleGrantInput): Promise<{ user_role_id: string | null; already_granted: boolean }> {
+    this.validateGrantInput(input);
     const scopeType = input.scopeType ?? 'global';
     const scopeId = input.scopeId ?? null;
-    if (!input.actorSubject || !input.targetSubject || !input.roleKey) throw new ForbiddenException('Invalid role grant request.');
     this.validateScope(scopeType, scopeId);
-    if (input.expiresAt && (!Number.isFinite(input.expiresAt.getTime()) || input.expiresAt.getTime() <= Date.now())) {
-      throw new ForbiddenException('Role expiry must be a valid future date.');
-    }
     const client = await this.getPool().connect();
     try {
       await client.query('BEGIN');
@@ -64,6 +61,9 @@ export class RoleManagementService implements OnModuleDestroy {
   }
 
   async revoke(actorSubject: string, userRoleId: string): Promise<void> {
+    if (typeof actorSubject !== 'string' || !actorSubject.trim() || actorSubject.length > 255) {
+      throw new ForbiddenException('Invalid role management actor.');
+    }
     if (!this.isUuid(userRoleId)) throw new NotFoundException('Role grant does not exist.');
     const client = await this.getPool().connect();
     try {
@@ -90,6 +90,19 @@ export class RoleManagementService implements OnModuleDestroy {
       throw new ServiceUnavailableException('Could not revoke role.');
     } finally {
       client.release();
+    }
+  }
+
+  private validateGrantInput(input: RoleGrantInput): void {
+    if (!input || typeof input !== 'object' ||
+        typeof input.actorSubject !== 'string' || !input.actorSubject.trim() || input.actorSubject.length > 255 ||
+        typeof input.targetSubject !== 'string' || !input.targetSubject.trim() || input.targetSubject.length > 255 ||
+        typeof input.roleKey !== 'string' || !/^[a-z][a-z0-9_]{1,63}$/.test(input.roleKey)) {
+      throw new ForbiddenException('Invalid role grant request.');
+    }
+    if (input.expiresAt !== undefined &&
+        (!(input.expiresAt instanceof Date) || !Number.isFinite(input.expiresAt.getTime()) || input.expiresAt.getTime() <= Date.now())) {
+      throw new ForbiddenException('Role expiry must be a valid future date.');
     }
   }
 
@@ -123,8 +136,11 @@ export class RoleManagementService implements OnModuleDestroy {
   }
 
   private validateScope(scopeType: string, scopeId: string | null): void {
-    if (!['global', 'studio', 'project'].includes(scopeType)) {
+    if (typeof scopeType !== 'string' || !['global', 'studio', 'project'].includes(scopeType)) {
       throw new ForbiddenException('Unsupported role scope type.');
+    }
+    if (scopeId !== null && typeof scopeId !== 'string') {
+      throw new ForbiddenException('A valid scope UUID is required.');
     }
     if ((scopeType === 'global') !== (scopeId === null)) {
       throw new ForbiddenException('Global roles cannot have a scope; scoped roles require a scope UUID.');
@@ -135,7 +151,7 @@ export class RoleManagementService implements OnModuleDestroy {
   }
 
   private isUuid(value: string): boolean {
-    return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+    return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
   }
 
   private async requireActiveUser(client: PoolClient, subject: string): Promise<{ user_id: string }> {
