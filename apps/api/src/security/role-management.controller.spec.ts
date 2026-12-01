@@ -1,3 +1,4 @@
+import { jest } from '@jest/globals';
 import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { RoleManagementController } from './role-management.controller';
 
@@ -29,6 +30,23 @@ describe('RoleManagementController', () => {
     });
   });
 
+  it('passes validated scoped role details to the service', async () => {
+    roles.grant.mockResolvedValue({ user_role_id: 'grant-id', already_granted: false });
+    await controller.grant(
+      { auth: { sub: 'admin-subject' } } as any,
+      {
+        target_subject: 'studio-member',
+        role_key: 'studio_editor',
+        scope_type: 'studio',
+        scope_id: '00000000-0000-4000-8000-000000000001',
+      },
+    );
+    expect(roles.grant).toHaveBeenCalledWith(expect.objectContaining({
+      scopeType: 'studio',
+      scopeId: '00000000-0000-4000-8000-000000000001',
+    }));
+  });
+
   it('requires authentication context', async () => {
     await expect(controller.grant(
       { auth: undefined } as any,
@@ -53,6 +71,13 @@ describe('RoleManagementController', () => {
         role_key: 'moderator',
         scope_id: '00000000-0000-4000-8000-000000000001',
       },
+    )).rejects.toThrow(BadRequestException);
+  });
+
+  it('rejects unknown request fields', async () => {
+    await expect(controller.grant(
+      { auth: { sub: 'admin-subject' } } as any,
+      { target_subject: 'learner-subject', role_key: 'moderator', is_admin: true } as any,
     )).rejects.toThrow(BadRequestException);
   });
 
