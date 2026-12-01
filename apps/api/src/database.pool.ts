@@ -9,13 +9,26 @@ export function getDatabasePool(
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) throw new ServiceUnavailableException(missingUrlMessage);
 
+  const ca = process.env.DATABASE_SSL_CA;
+  if (!ca) {
+    throw new ServiceUnavailableException(
+      'Database TLS CA certificate is not configured.',
+    );
+  }
+
+  // The Supabase pooler uses a Supabase-issued certificate. Remove libpq SSL
+  // query options so node-postgres uses the explicitly supplied trusted CA.
+  const databaseUrl = new URL(connectionString);
+  databaseUrl.searchParams.delete('sslmode');
+  databaseUrl.searchParams.delete('sslrootcert');
+
   sharedPool ??= new Pool({
-    connectionString,
+    connectionString: databaseUrl.toString(),
     max: 1,
     idleTimeoutMillis: 5_000,
     connectionTimeoutMillis: 5_000,
     keepAlive: true,
-    ssl: { rejectUnauthorized: true },
+    ssl: { ca, rejectUnauthorized: true },
   });
 
   return sharedPool;
