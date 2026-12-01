@@ -1,3 +1,4 @@
+import { jest } from '@jest/globals';
 import { ExecutionContext, ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { RolesAuthorizationService } from './roles-authorization.service';
