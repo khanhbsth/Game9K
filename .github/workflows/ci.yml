@@ -35,4 +35,5 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -h localhost -U game9k -d game9k -f migrations/001_initial_schema.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U game9k -d game9k -f migrations/002_mvp_integrity_hardening.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U game9k -d game9k -c "SELECT COUNT(*) FROM users;"
+          psql -v ON_ERROR_STOP=1 -h localhost -U game9k -d game9k -f migrations/003_rbac_seed.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U game9k -d game9k -c "SELECT COUNT(*) FROM roles;"
