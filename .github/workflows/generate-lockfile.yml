@@ -17,6 +17,9 @@ jobs:
           node-version: 20
       - name: Install workspace dependencies and create lockfile
         run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Print npm debug log on failure
+        if: failure()
+        run: cat /home/runner/.npm/_logs/*debug-0.log
       - name: Commit lockfile
         run: |
           git config user.name "github-actions[bot]"
