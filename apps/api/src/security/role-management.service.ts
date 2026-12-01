@@ -23,8 +23,7 @@ export class RoleManagementService implements OnModuleDestroy {
     const scopeType = input.scopeType ?? 'global';
     const scopeId = input.scopeId ?? null;
     if (!input.actorSubject || !input.targetSubject || !input.roleKey) throw new ForbiddenException('Invalid role grant request.');
-    if ((scopeType === 'global') !== (scopeId === null)) throw new ForbiddenException('Global roles cannot have a scope; scoped roles require a scope UUID.');
-    if (scopeId !== null && !this.isUuid(scopeId)) throw new ForbiddenException('A valid scope UUID is required.');
+    this.validateScope(scopeType, scopeId);
     if (input.expiresAt && (!Number.isFinite(input.expiresAt.getTime()) || input.expiresAt.getTime() <= Date.now())) {
       throw new ForbiddenException('Role expiry must be a valid future date.');
     }
@@ -120,6 +119,18 @@ export class RoleManagementService implements OnModuleDestroy {
   private requirePlatformAdminForSensitiveRole(actor: { is_platform_admin: boolean }, roleKey: string): void {
     if (roleKey === 'platform_admin' && !actor.is_platform_admin) {
       throw new ForbiddenException('Only a platform administrator may grant or revoke platform_admin.');
+    }
+  }
+
+  private validateScope(scopeType: string, scopeId: string | null): void {
+    if (!['global', 'studio', 'project'].includes(scopeType)) {
+      throw new ForbiddenException('Unsupported role scope type.');
+    }
+    if ((scopeType === 'global') !== (scopeId === null)) {
+      throw new ForbiddenException('Global roles cannot have a scope; scoped roles require a scope UUID.');
+    }
+    if (scopeId !== null && !this.isUuid(scopeId)) {
+      throw new ForbiddenException('A valid scope UUID is required.');
     }
   }
 

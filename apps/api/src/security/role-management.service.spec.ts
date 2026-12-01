@@ -5,6 +5,7 @@ describe('RoleManagementService security boundaries', () => {
   const service = new RoleManagementService();
   const internals = service as unknown as {
     isUuid(value: string): boolean;
+    validateScope(scopeType: string, scopeId: string | null): void;
     requirePlatformAdminForSensitiveRole(actor: { is_platform_admin: boolean }, roleKey: string): void;
   };
 
@@ -24,6 +25,16 @@ describe('RoleManagementService security boundaries', () => {
     expect(() => internals.requirePlatformAdminForSensitiveRole(
       { is_platform_admin: false }, 'moderator',
     )).not.toThrow();
+  });
+
+  it('accepts only supported scope types and enforces global/scoped UUID shape', () => {
+    expect(() => internals.validateScope('global', null)).not.toThrow();
+    expect(() => internals.validateScope('studio', '00000000-0000-4000-8000-000000000001')).not.toThrow();
+    expect(() => internals.validateScope('project', '00000000-0000-4000-8000-000000000001')).not.toThrow();
+    expect(() => internals.validateScope('organization', '00000000-0000-4000-8000-000000000001')).toThrow(ForbiddenException);
+    expect(() => internals.validateScope('global', '00000000-0000-4000-8000-000000000001')).toThrow(ForbiddenException);
+    expect(() => internals.validateScope('studio', null)).toThrow(ForbiddenException);
+    expect(() => internals.validateScope('project', 'not-a-uuid')).toThrow(ForbiddenException);
   });
 
   it('allows platform admins to manage platform_admin', () => {
