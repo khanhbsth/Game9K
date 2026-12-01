@@ -9,7 +9,7 @@ This document defines a least-privilege target for PostgreSQL deployments. It do
 ## Current repository state
 
 - The API services `RoleManagementService`, `RolesAuthorizationService`, and `UserProvisioningService` each create a PostgreSQL `Pool` from the same `DATABASE_URL` environment variable.
-- The API role-management flow writes role changes and corresponding `audit_events` rows in the same transaction.
+- The API role-management flow writes a role change and corresponding `audit_events` row in the same transaction.
 - Migrations 002 and 004 reject row-level UPDATE/DELETE and statement-level TRUNCATE on `xp_ledger` and `audit_events`.
 - Those triggers are defense in depth. A table owner or sufficiently privileged database principal can alter/drop triggers or otherwise bypass them.
 - `docker-compose.yml` is a local-development setup with a local-only password. It is not a production privilege template.
@@ -30,7 +30,7 @@ This document defines a least-privilege target for PostgreSQL deployments. It do
 | Principal | Login | Purpose | Required boundary |
 |---|---|---|---|
 | `game9k_migration_owner` | NOLOGIN | Owns application schema, tables, sequences, functions, and migrations | Credentials used only by a controlled migration job through a separately managed migration identity; never exposed to API runtime |
-| `game9k_api_runtime` | LOGIN | API connection identity | No ownership, no superuser/BYPASSRLS, no DDL, no TRUNCATE, no role/database administration |
+| `game9k_api_runtime` | LOGIN | API connection identity | No ownership, no superuser/`BYPASSRLS`, no DDL, no TRUNCATE, no role/database administration |
 | `game9k_audit_writer` | Depends on selected design | Narrow audit insertion capability | Must not be mistaken for an independent security boundary if the API runtime can assume the role or holds the same credential |
 
 The role names are proposals, not existing database objects.
@@ -62,6 +62,37 @@ The final grants must be generated from an inventory of actual queries and migra
 - Defaults: set default privileges for objects created by the migration owner so new tables/functions do not accidentally become runtime-accessible. Review grants after every migration.
 - Network and secrets: restrict database ingress to approved application/migration workloads; store credentials in the deployment secret manager, rotate them, and never commit them to the repository.
 
+## Supabase deployment guidance
+
+**Provider confirmed:** Supabase. The exact project topology and connection mode are still unknown, so this section is guidance only; it intentionally contains no executable role/grant SQL.
+
+### Separate the two Supabase authorization planes
+
+Supabase has both PostgreSQL login roles and roles used by its Data API/JWT authorization model. Do not conflate them.
+
+- The NestJS API in this repository connects with `pg.Pool` using `DATABASE_URL`; that is a PostgreSQL connection and should use a dedicated, least-privilege database login where the chosen Supabase setup supports it.
+- Supabase Data API roles such as `anon`, `authenticated`, and `service_role` belong to the API/JWT authorization plane. In particular, the `service_role` key is highly privileged and bypasses RLS. Never put it in browser code, game builds, public environment variables, or client-side bundles.
+- Do not modify or repurpose Supabase-managed roles such as `postgres`, `authenticator`, `anon`, `authenticated`, `service_role`, or platform administration roles as a shortcut for the GAME9K runtime identity.
+- If the web app or game clients access Supabase Data API directly, define RLS policies for those exposed tables and test them with real user JWTs. If all application data access is mediated by the NestJS API, do not add `auth.uid()` policies blindly: a plain `pg` connection does not automatically carry the end-user Supabase JWT context. The API must establish and validate an explicit trusted identity context before any such policy can work safely.
+
+### Connection mode and credentials
+
+- Record whether the API uses Supabase direct connection, session pooler, or transaction pooler, and whether the API runs as a persistent service or serverless workload.
+- For a persistent NestJS process using a long-lived `pg.Pool`, choose the Supabase connection mode intended for persistent server connections and confirm network/IPv6 requirements. Use the transaction pooler only after checking its compatibility constraints and the application's session behavior.
+- Keep migration credentials separate from runtime credentials. Run migrations from a controlled deployment job, not during API startup.
+- Store the database connection string only in server-side secret configuration. Never use a Supabase publishable/anon key as a PostgreSQL password, and never expose a database password or secret/service-role key to the browser.
+- Confirm TLS requirements, allowed network sources, pool size/connection limits, password rotation procedure, and backup/restore access before rollout.
+
+### Supabase staging verification
+
+Before enabling a restricted runtime login:
+
+1. Capture the Supabase project region, database host, schema, connection mode, current database owner, role memberships, grants, and RLS status.
+2. Create and test any custom runtime/migration identities in a staging Supabase project first; preserve platform-managed roles.
+3. Verify the runtime identity can perform only the SQL operations used by the API services and cannot alter schema objects, manage roles, or truncate append-only tables.
+4. If Data API access is enabled for any GAME9K table, test RLS for anonymous, authenticated, and service-role requests separately. Confirm that no service-role secret reaches a client.
+5. Exercise migrations, API pool startup, user provisioning, RBAC grant/revoke plus audit insertion, backup/restore, and credential rotation before a production canary.
+
 ## Append-only table controls
 
 For `audit_events` and `xp_ledger`:
@@ -71,7 +102,6 @@ For `audit_events` and `xp_ledger`:
 - Ensure no application login has superuser or `BYPASSRLS`.
 - Define an explicit correction process using compensating/new records; do not use UPDATE/DELETE as an operational shortcut.
 - Test attempted UPDATE, DELETE, and TRUNCATE using the actual runtime credential, not an owner/admin credential.
-- Test that the migration identity can perform only approved migration operations and is unavailable to the running API.
 
 Triggers cannot protect against a sufficiently privileged owner or superuser. Database administrators remain part of the trusted computing base; administrative access must be separately controlled, logged, and reviewed.
 
@@ -97,7 +127,7 @@ Triggers cannot protect against a sufficiently privileged owner or superuser. Da
 - [ ] API runtime cannot TRUNCATE `audit_events` or `xp_ledger`.
 - [ ] API runtime cannot UPDATE/DELETE rows in either append-only table.
 - [ ] Runtime grants are table/operation-specific and reviewed against actual SQL.
-- [ ] Default privileges prevent newly migrated objects from becoming broadly accessible.
+- [ ] Default privileges prevent newly migrated objects from becoming broadly runtime-accessible.
 - [ ] Audit architecture preserves the approved consistency and failure guarantees.
 - [ ] Migration and runtime credentials are stored and rotated separately.
 - [ ] Staging backup/restore and rollback have been tested.
@@ -106,10 +136,10 @@ Triggers cannot protect against a sufficiently privileged owner or superuser. Da
 
 ## Decisions required before implementation
 
-1. Which PostgreSQL provider and deployment topology are used in production?
-2. Is the API a single trusted workload, or are there separate services/workers with distinct credentials?
+1. Which Supabase connection mode is used by the NestJS API: direct connection, session pooler, or transaction pooler?
+2. Does the API run as a persistent service or a serverless workload, and is it the only database client or do web/game clients use Supabase Data API directly?
 3. Which audit architecture is approved, given the current same-transaction requirement?
 4. Who owns migration execution, secret rotation, backup/restore, and emergency database access?
 5. Is row-level security required for any tenant/user-scoped tables, or is access exclusively mediated by the API?
 
-No production SQL is included intentionally: role names, schema names, grants, and rollout steps must be adapted to the actual deployment and reviewed before execution.
+No production SQL is included intentionally: Supabase project roles, schema ownership, connection mode, and access paths must be confirmed and reviewed before generating grants or applying changes.
