@@ -2,9 +2,11 @@ import 'reflect-metadata';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
+import { resolveWebOrigin } from './cors-config';
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule, { cors: { origin: process.env.WEB_ORIGIN ?? 'http://localhost:3000', credentials: true } });
+  const webOrigin = resolveWebOrigin(process.env.NODE_ENV, process.env.WEB_ORIGIN);
+  const app = await NestFactory.create(AppModule, { cors: { origin: webOrigin, credentials: true } });
   app.setGlobalPrefix('v1');
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
   const port = Number(process.env.API_PORT ?? 4000);
