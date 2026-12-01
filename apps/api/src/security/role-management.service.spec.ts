@@ -1,4 +1,5 @@
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, ServiceUnavailableException } from '@nestjs/common';
+import { jest } from '@jest/globals';
 import { RoleManagementService } from './role-management.service';
 
 describe('RoleManagementService security boundaries', () => {
@@ -65,5 +66,22 @@ describe('RoleManagementService security boundaries', () => {
     expect(() => internals.requirePlatformAdminForSensitiveRole(
       { is_platform_admin: true }, 'platform_admin',
     )).not.toThrow();
+  });
+
+  it('maps grant connection acquisition failures to ServiceUnavailableException', async () => {
+    jest.spyOn(service as any, 'getPool').mockReturnValue({
+      connect: () => Promise.reject(new Error('database unavailable')),
+    });
+    await expect(service.grant({
+      actorSubject: 'actor-1', targetSubject: 'target-1', roleKey: 'studio_editor',
+    })).rejects.toBeInstanceOf(ServiceUnavailableException);
+  });
+
+  it('maps revoke connection acquisition failures to ServiceUnavailableException', async () => {
+    jest.spyOn(service as any, 'getPool').mockReturnValue({
+      connect: () => Promise.reject(new Error('database unavailable')),
+    });
+    await expect(service.revoke('actor-1', '00000000-0000-4000-8000-000000000001'))
+      .rejects.toBeInstanceOf(ServiceUnavailableException);
   });
 });
