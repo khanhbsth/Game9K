@@ -11,8 +11,27 @@ export class RolesAuthorizationService implements OnModuleDestroy {
     return this.pool;
   }
 
+  private isUuid(value: unknown): value is string {
+    return typeof value === 'string' &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+  }
+
+  private isValidRequest(
+    identitySubject: unknown,
+    roles: unknown,
+    scope?: { type: string; id: string },
+  ): boolean {
+    if (typeof identitySubject !== 'string' || !identitySubject.trim() || identitySubject.length > 255) return false;
+    if (!Array.isArray(roles) || roles.length === 0 ||
+        !roles.every((role) => typeof role === 'string' && /^[a-z][a-z0-9_]{1,63}$/.test(role))) return false;
+    if (scope === undefined) return true;
+    if (!scope || typeof scope !== 'object' ||
+        (scope.type !== 'studio' && scope.type !== 'project') || !this.isUuid(scope.id)) return false;
+    return true;
+  }
+
   async hasAnyRole(identitySubject: string, roles: string[], scope?: { type: string; id: string }): Promise<boolean> {
-    if (!identitySubject || roles.length === 0) return false;
+    if (!this.isValidRequest(identitySubject, roles, scope)) return false;
     try {
       const result = await this.getPool().query(
         `SELECT 1
