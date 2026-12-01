@@ -4,7 +4,8 @@
   "version": "0.1.0",
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "sdk"
   ],
   "scripts": {
     "dev:web": "npm --workspace @game9k/web run dev",
