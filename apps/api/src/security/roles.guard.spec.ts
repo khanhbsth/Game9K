@@ -2,13 +2,16 @@ import { ExecutionContext, ForbiddenException, UnauthorizedException } from '@ne
 import { Reflector } from '@nestjs/core';
 import { RolesAuthorizationService } from './roles-authorization.service';
 import { RolesGuard } from './roles.guard';
-import { ROLE_REQUIREMENT_KEY, type RoleRequirement } from './roles.decorator';
+import type { RoleRequirement } from './roles.decorator';
 
 describe('RolesGuard', () => {
   const reflector = { getAllAndOverride: jest.fn() } as unknown as Reflector;
   const authorization = { hasAnyRole: jest.fn() } as unknown as RolesAuthorizationService;
   const guard = new RolesGuard(reflector, authorization);
-  const request = { auth: { sub: 'oidc|learner-1' }, params: { scopeId: '00000000-0000-0000-0000-000000000001' } };
+  const request: { auth?: { sub: string }; params: Record<string, string> } = {
+    auth: { sub: 'oidc|learner-1' },
+    params: { scopeId: '00000000-0000-0000-0000-000000000001' },
+  };
   const context = {
     getHandler: jest.fn(),
     getClass: jest.fn(),
@@ -20,6 +23,7 @@ describe('RolesGuard', () => {
     (reflector.getAllAndOverride as jest.Mock).mockReturnValue(undefined);
     (authorization.hasAnyRole as jest.Mock).mockResolvedValue(true);
     request.auth = { sub: 'oidc|learner-1' };
+    request.params = { scopeId: '00000000-0000-0000-0000-000000000001' };
   });
 
   it('allows routes without role metadata', async () => {
