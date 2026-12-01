@@ -6,6 +6,13 @@
 export const GAME9K_SDK_VERSION = "1.0.0";
 /** Maximum serialized event packet size accepted by the reference SDK (16 KiB). */
 export const MAX_EVENT_PACKET_BYTES = 16 * 1024;
+
+/** Returns whether a serialized event packet fits the SDK transport limit. */
+export function isEventPacketWithinSizeLimit(packet: unknown): boolean {
+  const serialized = JSON.stringify(packet);
+  return typeof serialized === "string" &&
+    new TextEncoder().encode(serialized).byteLength <= MAX_EVENT_PACKET_BYTES;
+}
 export type Game9KEventType = "game_started" | "learning_objective_completed" | "game_completed";
 export interface LaunchBootstrap { type: "game9k:launch"; session_id: string; launch_ticket: string; api_base_url: string; expires_at: string; }
 export interface LearningObjectiveCompletedPayload { objective_key: string; score?: number; evidence_ref?: string; }

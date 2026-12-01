@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
-import { Game9KSDK, type LaunchBootstrap } from "./index";
+import { Game9KSDK, isEventPacketWithinSizeLimit, MAX_EVENT_PACKET_BYTES, type LaunchBootstrap } from "./index";
 
 const sessionId = "00000000-0000-4000-8000-000000000001";
 const ticket = "opaque-launch-ticket-value";
