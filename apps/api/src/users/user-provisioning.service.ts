@@ -1,5 +1,5 @@
-import { Injectable, OnModuleDestroy, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
-import { Pool } from 'pg';
+import { Injectable, OnModuleDestroy, UnauthorizedException } from '@nestjs/common';
+import { closeDatabasePool, getDatabasePool } from '../database.pool';
 
 export interface ProvisionedUser {
   user_id: string;
@@ -11,12 +11,8 @@ export interface ProvisionedUser {
 
 @Injectable()
 export class UserProvisioningService implements OnModuleDestroy {
-  private pool?: Pool;
-
-  private getPool(): Pool {
-    if (!process.env.DATABASE_URL) throw new ServiceUnavailableException('User database is not configured.');
-    this.pool ??= new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
-    return this.pool;
+  private getPool() {
+    return getDatabasePool('User database is not configured.');
   }
 
   async provisionOrSync(subject: string, email?: string, name?: string): Promise<ProvisionedUser> {
@@ -46,6 +42,6 @@ export class UserProvisioningService implements OnModuleDestroy {
   }
 
   async onModuleDestroy(): Promise<void> {
-    await this.pool?.end();
+    await closeDatabasePool();
   }
 }
