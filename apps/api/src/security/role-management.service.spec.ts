@@ -4,6 +4,8 @@ import { RoleManagementService } from './role-management.service';
 
 describe('RoleManagementService security boundaries', () => {
   const service = new RoleManagementService();
+
+  afterEach(() => jest.restoreAllMocks());
   const internals = service as unknown as {
     isUuid(value: string): boolean;
     validateScope(scopeType: string, scopeId: string | null): void;
