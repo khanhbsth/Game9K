@@ -24,10 +24,13 @@ export class OidcAuthGuard implements CanActivate {
     }
 
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
-    const authorization = request.headers.authorization;
-    const match = authorization?.match(/^Bearer\s+(.+)$/i);
-    const accessToken = match?.[1]?.trim();
-    if (!accessToken) throw new UnauthorizedException('Bearer token required.');
+    const authorization = request.headers.authorization?.trim() ?? '';
+    const separator = authorization.indexOf(' ');
+    const scheme = separator > 0 ? authorization.slice(0, separator) : '';
+    const accessToken = separator > 0 ? authorization.slice(separator + 1).trim() : '';
+    if (scheme.toLowerCase() !== 'bearer' || !accessToken || accessToken.includes(' ')) {
+      throw new UnauthorizedException('Bearer token required.');
+    }
 
     let authUrl: URL;
     try {
