@@ -156,8 +156,6 @@ export class Game9KSDK {
   private async sendQueued(eventType: Game9KEventType, payloadSnapshot: object): Promise<Game9KEventReceipt> {
     if (!this.bootstrap || !this.isReady()) throw new Error("GAME9K SDK is not initialized or the launch ticket has expired.");
     if (this.pendingEvent) throw new Error("A prior GAME9K event is pending. Call retryPending() before sending another event.");
-    // Snapshot caller-owned data before the first request. A retry must resend
-    // the exact event payload even if the game mutates its original object.
     const packet: EventPacket = {
       event_id: crypto.randomUUID(), event_type: eventType, sequence: ++this.sequence,
       occurred_at: new Date().toISOString(), payload: payloadSnapshot,
@@ -184,6 +182,8 @@ export class Game9KSDK {
         method: "POST",
         headers: { Authorization: `Bearer ${state.launch_ticket}`, "Content-Type": "application/json", "X-SDK-Version": GAME9K_SDK_VERSION },
         body: JSON.stringify(packet), credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer",
+        // A redirect must not change the destination of a request carrying a launch credential.
+        redirect: "error",
       });
     } catch {
       throw new RetryableGame9KError("Network failure while sending GAME9K event; retry the same event with retryPending().");

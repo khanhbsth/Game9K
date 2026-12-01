@@ -171,6 +171,7 @@ describe("Game9KSDK event delivery", () => {
         credentials: "omit",
         cache: "no-store",
         referrerPolicy: "no-referrer",
+        redirect: "error",
       }),
     );
   });
