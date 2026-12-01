@@ -12,6 +12,7 @@ LANGUAGE plpgsql
 AS $$
 BEGIN
   RAISE EXCEPTION 'GAME9K append-only table cannot be truncated: %', TG_TABLE_NAME;
+  RETURN NULL;
 END;
 $$;
 
