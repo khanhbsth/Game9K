@@ -6,20 +6,20 @@ import { RolesGuard } from './roles.guard';
 import type { RoleRequirement } from './roles.decorator';
 
 describe('RolesGuard', () => {
-  const reflector = { getAllAndOverride: jest.fn() } as unknown as Reflector;
-  const authorization = { hasAnyRole: jest.fn() } as unknown as RolesAuthorizationService;
+  const reflector = { getAllAndOverride: jest.fn<(...args: any[]) => any>() } as unknown as Reflector;
+  const authorization = { hasAnyRole: jest.fn<(...args: any[]) => Promise<boolean>>() } as unknown as RolesAuthorizationService;
   const guard = new RolesGuard(reflector, authorization);
   const request: { auth?: { sub: string }; params: Record<string, string | string[]> } = {
     auth: { sub: 'oidc|learner-1' }, params: { scopeId: '00000000-0000-4000-8000-000000000001' },
   };
   const context = {
-    getHandler: jest.fn(), getClass: jest.fn(), switchToHttp: () => ({ getRequest: () => request }),
+    getHandler: jest.fn<() => any>(), getClass: jest.fn<() => any>(), switchToHttp: () => ({ getRequest: () => request }),
   } as unknown as ExecutionContext;
 
   beforeEach(() => {
     jest.clearAllMocks();
-    (reflector.getAllAndOverride as jest.Mock).mockReturnValue(undefined);
-    (authorization.hasAnyRole as jest.Mock).mockResolvedValue(true);
+    (reflector.getAllAndOverride as jest.Mock<(...args: any[]) => any>).mockReturnValue(undefined);
+    (authorization.hasAnyRole as jest.Mock<(...args: any[]) => Promise<boolean>>).mockResolvedValue(true);
     request.auth = { sub: 'oidc|learner-1' };
     request.params = { scopeId: '00000000-0000-4000-8000-000000000001' };
   });
@@ -30,7 +30,7 @@ describe('RolesGuard', () => {
   });
 
   it('checks global roles using the verified OIDC subject', async () => {
-    (reflector.getAllAndOverride as jest.Mock).mockReturnValue({ roles: ['admin', 'moderator'] } satisfies RoleRequirement);
+    (reflector.getAllAndOverride as jest.Mock<(...args: any[]) => any>).mockReturnValue({ roles: ['admin', 'moderator'] } satisfies RoleRequirement);
     await expect(guard.canActivate(context)).resolves.toBe(true);
     expect(authorization.hasAnyRole).toHaveBeenCalledWith('oidc|learner-1', ['admin', 'moderator'], undefined);
   });
