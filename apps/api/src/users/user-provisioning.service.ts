@@ -30,7 +30,7 @@ export class UserProvisioningService implements OnModuleDestroy {
          VALUES ($1, CASE WHEN $2 IS NULL THEN NULL ELSE encode(digest($2, 'sha256'), 'hex') END, $3)
          ON CONFLICT (identity_subject) DO UPDATE SET
            display_name = CASE WHEN users.status = 'active' THEN EXCLUDED.display_name ELSE users.display_name END,
-           email_hash = CASE WHEN users.status = 'active' THEN EXCLUDED.email_hash ELSE users.email_hash END,
+           email_hash = CASE WHEN users.status = 'active' AND $2 IS NOT NULL THEN EXCLUDED.email_hash ELSE users.email_hash END,
            updated_at = CASE WHEN users.status = 'active' THEN now() ELSE users.updated_at END
          RETURNING user_id, identity_subject, display_name, status, email_hash`,
         [subject, emailHash, displayName],
