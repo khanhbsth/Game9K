@@ -46,6 +46,13 @@ export class Game9KSDK {
   private readonly trustedApiOrigins: Set<string>;
   private started = false;
   private pendingEvent?: EventPacket;
+  private deliveryQueue: Promise<void> = Promise.resolve();
+
+  private enqueue<T>(operation: () => Promise<T>): Promise<T> {
+    const result = this.deliveryQueue.then(operation);
+    this.deliveryQueue = result.then(() => undefined, () => undefined);
+    return result;
+  }
 
   constructor(options: Game9KClientOptions) {
     this.options = options;
@@ -87,6 +94,9 @@ export class Game9KSDK {
   }
   /** Retry the exact last event after a network/temporary HTTP failure. */
   async retryPending(): Promise<Game9KEventReceipt> {
+    return this.enqueue(() => this.retryPendingQueued());
+  }
+  private async retryPendingQueued(): Promise<Game9KEventReceipt> {
     const packet = this.pendingEvent;
     if (!packet) throw new Error("There is no pending GAME9K event to retry.");
     try {
@@ -126,11 +136,14 @@ export class Game9KSDK {
     this.options.onReady?.(data.session_id);
   };
   private async send(eventType: Game9KEventType, payload: object): Promise<Game9KEventReceipt> {
+    const payloadSnapshot = JSON.parse(JSON.stringify(payload)) as object;
+    return this.enqueue(() => this.sendQueued(eventType, payloadSnapshot));
+  }
+  private async sendQueued(eventType: Game9KEventType, payloadSnapshot: object): Promise<Game9KEventReceipt> {
     if (!this.bootstrap || !this.isReady()) throw new Error("GAME9K SDK is not initialized or the launch ticket has expired.");
     if (this.pendingEvent) throw new Error("A prior GAME9K event is pending. Call retryPending() before sending another event.");
     // Snapshot caller-owned data before the first request. A retry must resend
     // the exact event payload even if the game mutates its original object.
-    const payloadSnapshot = JSON.parse(JSON.stringify(payload)) as object;
     const packet: EventPacket = {
       event_id: crypto.randomUUID(), event_type: eventType, sequence: ++this.sequence,
       occurred_at: new Date().toISOString(), payload: payloadSnapshot,
