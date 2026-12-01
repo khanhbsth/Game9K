@@ -82,6 +82,30 @@ describe("Game9KSDK bootstrap security", () => {
     expect(onError).toHaveBeenCalledOnce();
   });
 
+  it("ignores bootstrap messages from an untrusted origin", () => {
+    messageHandler?.({
+      source: parent,
+      origin: "https://attacker.example",
+      data: makeBootstrap(),
+    } as unknown as MessageEvent);
+    expect(sdk.isReady()).toBe(false);
+    expect(onReady).not.toHaveBeenCalled();
+    expect(onError).not.toHaveBeenCalled();
+    expect(parent.postMessage).not.toHaveBeenCalled();
+  });
+
+  it("ignores bootstrap messages not sent by the parent window", () => {
+    messageHandler?.({
+      source: { postMessage: vi.fn() },
+      origin: "https://portal.game9k.test",
+      data: makeBootstrap(),
+    } as unknown as MessageEvent);
+    expect(sdk.isReady()).toBe(false);
+    expect(onReady).not.toHaveBeenCalled();
+    expect(onError).not.toHaveBeenCalled();
+    expect(parent.postMessage).not.toHaveBeenCalled();
+  });
+
   it("accepts a valid bootstrap and replies only to the trusted parent origin", () => {
     launch();
     expect(sdk.isReady()).toBe(true);
