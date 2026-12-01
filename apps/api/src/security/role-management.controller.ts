@@ -26,6 +26,7 @@ interface GrantRoleBody {
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ROLE_KEY_PATTERN = /^[a-z][a-z0-9_]{1,63}$/;
 const SCOPE_TYPES = new Set(['global', 'studio', 'project']);
+const GRANT_BODY_KEYS = new Set(['target_subject', 'role_key', 'scope_type', 'scope_id', 'expires_at']);
 
 @Controller('admin/roles')
 @UseGuards(OidcAuthGuard, RolesGuard)
@@ -41,6 +42,9 @@ export class RoleManagementController {
     }
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       throw new BadRequestException('A role grant body is required.');
+    }
+    if (Object.keys(body).some((key) => !GRANT_BODY_KEYS.has(key))) {
+      throw new BadRequestException('The role grant body contains unsupported fields.');
     }
 
     const targetSubject = typeof body.target_subject === 'string' ? body.target_subject.trim() : '';
@@ -66,8 +70,9 @@ export class RoleManagementController {
 
     let expiresAt: Date | undefined;
     if (body.expires_at !== undefined) {
-      if (typeof body.expires_at !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}T/.test(body.expires_at)) {
-        throw new BadRequestException('expires_at must be an ISO-8601 timestamp.');
+      if (typeof body.expires_at !== 'string' ||
+          !/^\d{4}-\d{2}-\d{2}T.+(?:Z|[+-]\d{2}:\d{2})$/.test(body.expires_at)) {
+        throw new BadRequestException('expires_at must be an ISO-8601 timestamp with a timezone.');
       }
       expiresAt = new Date(body.expires_at);
       if (!Number.isFinite(expiresAt.getTime()) || expiresAt.getTime() <= Date.now()) {
