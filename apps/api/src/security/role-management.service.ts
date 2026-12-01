@@ -19,11 +19,15 @@ export class RoleManagementService implements OnModuleDestroy {
     return this.pool;
   }
 
-  async grant(input: RoleGrantInput): Promise<{ user_role_id: string }> {
+  async grant(input: RoleGrantInput): Promise<{ user_role_id: string | null; already_granted: boolean }> {
     const scopeType = input.scopeType ?? 'global';
     const scopeId = input.scopeId ?? null;
     if (!input.actorSubject || !input.targetSubject || !input.roleKey) throw new ForbiddenException('Invalid role grant request.');
     if ((scopeType === 'global') !== (scopeId === null)) throw new ForbiddenException('Global roles cannot have a scope; scoped roles require a scope UUID.');
+    if (scopeId !== null && !this.isUuid(scopeId)) throw new ForbiddenException('A valid scope UUID is required.');
+    if (input.expiresAt && (!Number.isFinite(input.expiresAt.getTime()) || input.expiresAt.getTime() <= Date.now())) {
+      throw new ForbiddenException('Role expiry must be a valid future date.');
+    }
     const client = await this.getPool().connect();
     try {
       await client.query('BEGIN');
@@ -31,6 +35,7 @@ export class RoleManagementService implements OnModuleDestroy {
       const target = await this.requireActiveUser(client, input.targetSubject);
       const role = await client.query('SELECT role_id FROM roles WHERE role_key = $1', [input.roleKey]);
       if (!role.rows[0]) throw new NotFoundException('Role does not exist.');
+      this.requirePlatformAdminForSensitiveRole(actor, input.roleKey);
       const inserted = await client.query(
         `INSERT INTO user_roles (user_id, role_id, scope_type, scope_id, granted_by, expires_at)
          VALUES ($1, $2, $3, $4::uuid, $5, $6)
@@ -49,7 +54,7 @@ export class RoleManagementService implements OnModuleDestroy {
         );
       }
       await client.query('COMMIT');
-      return { user_role_id: inserted.rows[0]?.user_role_id ?? 'already_granted' };
+      return { user_role_id: inserted.rows[0]?.user_role_id ?? null, already_granted: !inserted.rows[0] };
     } catch (error) {
       await client.query('ROLLBACK');
       if (error instanceof ForbiddenException || error instanceof NotFoundException) throw error;
@@ -60,6 +65,7 @@ export class RoleManagementService implements OnModuleDestroy {
   }
 
   async revoke(actorSubject: string, userRoleId: string): Promise<void> {
+    if (!this.isUuid(userRoleId)) throw new NotFoundException('Role grant does not exist.');
     const client = await this.getPool().connect();
     try {
       await client.query('BEGIN');
@@ -71,6 +77,7 @@ export class RoleManagementService implements OnModuleDestroy {
         [userRoleId],
       );
       if (!found.rows[0]) throw new NotFoundException('Role grant does not exist.');
+      this.requirePlatformAdminForSensitiveRole(actor, found.rows[0].role_key);
       await client.query('DELETE FROM user_roles WHERE user_role_id = $1::uuid', [userRoleId]);
       await client.query(
         `INSERT INTO audit_events (actor_user_id, action, object_type, object_id, before_state, after_state, reason_code)
@@ -87,9 +94,16 @@ export class RoleManagementService implements OnModuleDestroy {
     }
   }
 
-  private async requirePrivilegedActor(client: PoolClient, subject: string): Promise<{ user_id: string }> {
+  private async requirePrivilegedActor(client: PoolClient, subject: string): Promise<{ user_id: string; is_platform_admin: boolean }> {
     const result = await client.query(
-      `SELECT u.user_id FROM users u
+      `SELECT u.user_id,
+              EXISTS (
+                SELECT 1 FROM user_roles pur JOIN roles pr ON pr.role_id = pur.role_id
+                 WHERE pur.user_id = u.user_id AND pur.scope_type = 'global' AND pur.scope_id IS NULL
+                   AND pr.role_key = 'platform_admin'
+                   AND (pur.expires_at IS NULL OR pur.expires_at > now())
+              ) AS is_platform_admin
+         FROM users u
         WHERE u.identity_subject = $1 AND u.status = 'active'
           AND EXISTS (
             SELECT 1 FROM user_roles ur JOIN roles r ON r.role_id = ur.role_id
@@ -101,6 +115,16 @@ export class RoleManagementService implements OnModuleDestroy {
     );
     if (!result.rows[0]) throw new ForbiddenException('Global access administrator role required.');
     return result.rows[0];
+  }
+
+  private requirePlatformAdminForSensitiveRole(actor: { is_platform_admin: boolean }, roleKey: string): void {
+    if (roleKey === 'platform_admin' && !actor.is_platform_admin) {
+      throw new ForbiddenException('Only a platform administrator may grant or revoke platform_admin.');
+    }
+  }
+
+  private isUuid(value: string): boolean {
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
   }
 
   private async requireActiveUser(client: PoolClient, subject: string): Promise<{ user_id: string }> {
