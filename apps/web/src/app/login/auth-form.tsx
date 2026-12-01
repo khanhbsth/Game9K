@@ -21,7 +21,13 @@ export function AuthForm() {
       return () => data.subscription.unsubscribe();
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Không thể khởi tạo Supabase Auth.'); }
   }, []);
-  useEffect(() => { if (params.get('error') === 'auth_callback') setError('Liên kết đăng nhập không hợp lệ hoặc đã hết hạn. Vui lòng thử lại.'); }, [params]);
+  useEffect(() => {
+    if (params.get('error') === 'auth_callback') {
+      setError('Liên kết đăng nhập không hợp lệ hoặc đã hết hạn. Vui lòng thử lại.');
+    } else if (params.get('error') === 'provisioning') {
+      setError('Bạn đã đăng nhập, nhưng GAME9K chưa đồng bộ được tài khoản. Vui lòng thử tải lại hoặc liên hệ quản trị viên.');
+    }
+  }, [params]);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(''); setMessage('');
     try {
@@ -57,7 +63,7 @@ export function AuthForm() {
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Không thể đăng xuất.'); }
     finally { setBusy(false); }
   }
-  if (user) return <aside className="auth-card"><p className="eyebrow">ĐÃ ĐĂNG NHẬP</p><h2>Chào mừng trở lại.</h2><p className="auth-muted">Tài khoản đã được xác thực với Supabase Auth.</p><div className="account-chip"><span className="account-avatar">{(user.email?.[0] ?? 'G').toUpperCase()}</span><span><strong>{user.email}</strong><small>GAME9K account</small></span></div><a className="auth-submit auth-link-button" href="/">Vào GAME9K</a><button className="auth-secondary" onClick={signOut} disabled={busy}>Đăng xuất</button>{message && <p className="auth-message" role="status">{message}</p>}</aside>;
+  if (user) return <aside className="auth-card"><p className="eyebrow">ĐÃ ĐĂNG NHẬP</p><h2>Chào mừng trở lại.</h2><p className="auth-muted">Tài khoản đã được xác thực với Supabase Auth.</p><div className="account-chip"><span className="account-avatar">{(user.email?.[0] ?? 'G').toUpperCase()}</span><span><strong>{user.email}</strong><small>GAME9K account</small></span></div>{error && <p className="auth-error" role="alert">{error}</p>}<a className="auth-submit auth-link-button" href="/">Vào GAME9K</a><button className="auth-secondary" onClick={signOut} disabled={busy}>Đăng xuất</button>{message && <p className="auth-message" role="status">{message}</p>}</aside>;
   return <aside className="auth-card">
     <p className="eyebrow">WELCOME BACK</p><h2>{mode === 'signup' ? 'Tạo tài khoản' : mode === 'magic' ? 'Đăng nhập không mật khẩu' : 'Đăng nhập GAME9K'}</h2><p className="auth-muted">Tiếp tục hành trình học tập và sáng tạo của bạn.</p>
     <button className="google-button" type="button" onClick={google} disabled={busy}><span className="google-mark">G</span> Tiếp tục với Google</button>
