@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { Game9KSDK, type LaunchBootstrap } from "./index";
 
 const sessionId = "00000000-0000-4000-8000-000000000001";
@@ -6,8 +6,8 @@ const ticket = "opaque-launch-ticket-value";
 const parent = { postMessage: vi.fn() };
 let messageHandler: ((event: MessageEvent) => void) | undefined;
 let sdk: Game9KSDK;
-let onReady: ReturnType<typeof vi.fn>;
-let onError: ReturnType<typeof vi.fn>;
+let onReady: Mock<(sessionId: string) => void>;
+let onError: Mock<(error: Error) => void>;
 
 function makeBootstrap(overrides: Partial<LaunchBootstrap> = {}): LaunchBootstrap {
   return {
@@ -39,8 +39,8 @@ function createSdk(): Game9KSDK {
 
 beforeEach(() => {
   messageHandler = undefined;
-  onReady = vi.fn();
-  onError = vi.fn();
+  onReady = vi.fn<(sessionId: string) => void>();
+  onError = vi.fn<(error: Error) => void>();
   parent.postMessage.mockClear();
   vi.stubGlobal("window", {
     parent,
