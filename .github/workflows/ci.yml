@@ -49,4 +49,27 @@ jobs:
           psql -v ON_ERROR_STOP=1 -h localhost -U game9k -d game9k -f migrations/001_initial_schema.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U game9k -d game9k -f migrations/002_mvp_integrity_hardening.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U game9k -d game9k -f migrations/003_rbac_seed.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U game9k -d game9k -f migrations/004_append_only_truncate_protection.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U game9k -d game9k -c "SELECT COUNT(*) FROM roles;"
+          psql -v ON_ERROR_STOP=1 -h localhost -U game9k -d game9k <<'SQL'
+          DO $$
+          BEGIN
+            BEGIN
+              EXECUTE 'TRUNCATE TABLE audit_events';
+              RAISE EXCEPTION 'Expected audit_events TRUNCATE to be rejected';
+            EXCEPTION WHEN raise_exception THEN
+              IF SQLERRM <> 'GAME9K append-only table cannot be truncated: audit_events' THEN
+                RAISE;
+              END IF;
+            END;
+            BEGIN
+              EXECUTE 'TRUNCATE TABLE xp_ledger';
+              RAISE EXCEPTION 'Expected xp_ledger TRUNCATE to be rejected';
+            EXCEPTION WHEN raise_exception THEN
+              IF SQLERRM <> 'GAME9K append-only table cannot be truncated: xp_ledger' THEN
+                RAISE;
+              END IF;
+            END;
+          END;
+          $$;
+          SQL
