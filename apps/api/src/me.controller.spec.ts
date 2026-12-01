@@ -1,28 +1,16 @@
 import { UnauthorizedException } from '@nestjs/common';
 import { MeController } from './me.controller';
-
 describe('MeController', () => {
-  const controller = new MeController();
-
-  it('returns a minimal profile from verified claims', () => {
-    const request = { auth: { sub: 'oidc-user-123', email: 'learner@example.test', name: 'Learner' } } as any;
-    expect(controller.getCurrentUser(request)).toEqual({
-      identity_subject: 'oidc-user-123',
-      email: 'learner@example.test',
-      display_name: 'Learner',
-    });
-  });
-
-  it('does not expose missing authentication context', () => {
-    expect(() => controller.getCurrentUser({ auth: undefined } as any)).toThrow(UnauthorizedException);
-  });
-
-  it('allows optional email and name claims to be absent', () => {
-    const request = { auth: { sub: 'oidc-user-456' } } as any;
-    expect(controller.getCurrentUser(request)).toEqual({
-      identity_subject: 'oidc-user-456',
-      email: null,
-      display_name: null,
-    });
-  });
+ const users={provisionOrSync:jest.fn()}; const controller=new MeController(users as any);
+ beforeEach(()=>users.provisionOrSync.mockReset());
+ it('provisions and returns persisted profile',async()=>{
+ users.provisionOrSync.mockResolvedValue({user_id:'db-id',identity_subject:'oidc-user-123',display_name:'Learner',status:'active'});
+ const request={auth:{sub:'oidc-user-123',email:'learner@example.test',name:'Learner'}} as any;
+ await expect(controller.getCurrentUser(request)).resolves.toEqual({user_id:'db-id',identity_subject:'oidc-user-123',display_name:'Learner',status:'active'});
+ expect(users.provisionOrSync).toHaveBeenCalledWith('oidc-user-123','learner@example.test','Learner');
+ });
+ it('rejects missing authentication context',async()=>{
+ await expect(controller.getCurrentUser({auth:undefined} as any)).rejects.toThrow(UnauthorizedException);
+ expect(users.provisionOrSync).not.toHaveBeenCalled();
+ });
 });
