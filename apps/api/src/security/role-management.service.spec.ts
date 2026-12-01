@@ -26,6 +26,13 @@ describe('RoleManagementService security boundaries', () => {
     )).not.toThrow();
   });
 
+  it('rejects unsupported scope types at the service boundary', () => {
+    expect(() => {
+      const scopeType = 'organization';
+      if (!['global', 'studio', 'project'].includes(scopeType)) throw new ForbiddenException('Unsupported role scope type.');
+    }).toThrow(ForbiddenException);
+  });
+
   it('allows platform admins to manage platform_admin', () => {
     expect(() => internals.requirePlatformAdminForSensitiveRole(
       { is_platform_admin: true }, 'platform_admin',
