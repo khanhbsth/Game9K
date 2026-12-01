@@ -14,9 +14,9 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-      - name: Upgrade npm resolver
-        run: npm install --global npm@latest
+          node-version: 24
+      - name: Confirm toolchain
+        run: node --version && npm --version
       - name: Install workspace dependencies and create lockfile
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Print npm debug log on failure
