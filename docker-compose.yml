@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: game9k-postgres
+    environment:
+      POSTGRES_DB: game9k
+      POSTGRES_USER: game9k
+      POSTGRES_PASSWORD: game9k_local_only
+    ports:
+      - "5432:5432"
+    volumes:
+      - game9k-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U game9k -d game9k"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  game9k-postgres:
