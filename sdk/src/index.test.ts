@@ -175,7 +175,7 @@ describe("Game9KSDK event delivery", () => {
     );
   });
 
-  it("keeps the same event ID and sequence when retrying a network failure", async () => {
+  it("rejects oversized event packets before network delivery and rolls back sequence", async () => {\n    await expect(sdk.learningObjectiveCompleted({ objective_key: "x", evidence_ref: "x".repeat(20_000) }))\n      .rejects.toThrow(/exceeds 16384 bytes/);\n    expect(fetch).not.toHaveBeenCalled();\n    vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 202 }));\n    const receipt = await sdk.gameStarted();\n    expect(receipt.accepted).toBe(true);\n    const packet = JSON.parse(String(vi.mocked(fetch).mock.calls[0][1]?.body));\n    expect(packet.sequence).toBe(1);\n  });\n\n  it("keeps the same event ID and sequence when retrying a network failure", async () => {
     vi.mocked(fetch)
       .mockRejectedValueOnce(new TypeError("offline"))
       .mockResolvedValueOnce(new Response(null, { status: 202 }));
