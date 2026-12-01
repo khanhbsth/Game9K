@@ -1,5 +1,6 @@
 import { ForbiddenException, Injectable, NotFoundException, OnModuleDestroy, ServiceUnavailableException } from '@nestjs/common';
-import { Pool, type PoolClient } from 'pg';
+import { type PoolClient } from 'pg';
+import { closeDatabasePool, getDatabasePool } from '../database.pool';
 
 export interface RoleGrantInput {
   actorSubject: string;
@@ -12,11 +13,8 @@ export interface RoleGrantInput {
 
 @Injectable()
 export class RoleManagementService implements OnModuleDestroy {
-  private pool?: Pool;
-  private getPool(): Pool {
-    if (!process.env.DATABASE_URL) throw new ServiceUnavailableException('Authorization database is not configured.');
-    this.pool ??= new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
-    return this.pool;
+  private getPool() {
+    return getDatabasePool('Authorization database is not configured.');
   }
 
   async grant(input: RoleGrantInput): Promise<{ user_role_id: string | null; already_granted: boolean }> {
@@ -175,5 +173,5 @@ export class RoleManagementService implements OnModuleDestroy {
     return result.rows[0];
   }
 
-  async onModuleDestroy(): Promise<void> { await this.pool?.end(); }
+  async onModuleDestroy(): Promise<void> { await closeDatabasePool(); }
 }
