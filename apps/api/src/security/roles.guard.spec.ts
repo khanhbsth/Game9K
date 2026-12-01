@@ -51,6 +51,12 @@ describe('RolesGuard', () => {
     await expect(guard.canActivate(context)).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
+  it('rejects unsupported scoped-route metadata before querying authorization', async () => {
+    (reflector.getAllAndOverride as jest.Mock<(...args: any[]) => any>).mockReturnValue({ roles: ['studio_editor'], scopeType: 'organization' });
+    await expect(guard.canActivate(context)).rejects.toBeInstanceOf(ForbiddenException);
+    expect(authorization.hasAnyRole).not.toHaveBeenCalled();
+  });
+
   it('fails closed when a scoped route has no scope identifier', async () => {
     (reflector.getAllAndOverride as jest.Mock<(...args: any[]) => any>).mockReturnValue({ roles: ['studio_editor'], scopeType: 'studio' });
     request.params = {};
