@@ -1,3 +1,4 @@
+import { jest } from '@jest/globals';
 import { UnauthorizedException, ServiceUnavailableException } from '@nestjs/common';
 import { UserProvisioningService } from './user-provisioning.service';
 
