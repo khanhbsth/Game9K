@@ -1,0 +1,51 @@
+import { Injectable, OnModuleDestroy, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import { Pool } from 'pg';
+
+export interface ProvisionedUser {
+  user_id: string;
+  identity_subject: string;
+  display_name: string;
+  status: 'pending' | 'active' | 'suspended' | 'closed';
+  email_hash: string | null;
+}
+
+@Injectable()
+export class UserProvisioningService implements OnModuleDestroy {
+  private pool?: Pool;
+
+  private getPool(): Pool {
+    if (!process.env.DATABASE_URL) throw new ServiceUnavailableException('User database is not configured.');
+    this.pool ??= new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
+    return this.pool;
+  }
+
+  async provisionOrSync(subject: string, email?: string, name?: string): Promise<ProvisionedUser> {
+    if (!subject) throw new UnauthorizedException('Verified identity subject required.');
+    const displayName = (name?.trim() || email?.trim() || 'Learner').slice(0, 200);
+    // Hash email for minimization; don't persist raw email in this table.
+    const emailHash = email?.trim().toLowerCase() || null;
+    try {
+      const result = await this.getPool().query<ProvisionedUser>(
+        `INSERT INTO users (identity_subject, email_hash, display_name)
+         VALUES ($1, CASE WHEN $2 IS NULL THEN NULL ELSE encode(digest($2, 'sha256'), 'hex') END, $3)
+         ON CONFLICT (identity_subject) DO UPDATE SET
+           display_name = EXCLUDED.display_name,
+           email_hash = EXCLUDED.email_hash,
+           updated_at = now()
+         RETURNING user_id, identity_subject, display_name, status, email_hash`,
+        [subject, emailHash, displayName],
+      );
+      const user = result.rows[0];
+      if (!user) throw new ServiceUnavailableException('Provisioning returned no user.');
+      if (user.status !== 'active') throw new UnauthorizedException('Account is not active.');
+      return user;
+    } catch (error) {
+      if (error instanceof UnauthorizedException || error instanceof ServiceUnavailableException) throw error;
+      throw new ServiceUnavailableException('User provisioning unavailable.');
+    }
+  }
+
+  async onModuleDestroy(): Promise<void> {
+    await this.pool?.end();
+  }
+}
