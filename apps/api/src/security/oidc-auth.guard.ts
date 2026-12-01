@@ -47,7 +47,7 @@ export class OidcAuthGuard implements CanActivate {
         method: 'GET',
         headers: {
           apikey: this.publishableKey,
-          Authorization: \`Bearer \${accessToken}\`,
+          Authorization: 'Bearer ' + accessToken,
           Accept: 'application/json',
         },
         signal: AbortSignal.timeout(5000),
