@@ -38,12 +38,7 @@ export class UserProvisioningService implements OnModuleDestroy {
       if (user.status !== 'active') throw new UnauthorizedException('Account is not active.');
       return user;
     } catch (error) {
-      if (error instanceof UnauthorizedException || error instanceof ServiceUnavailableException) {
-        if (error instanceof ServiceUnavailableException && error.message === 'User provisioning unavailable.') {
-          this.logDatabaseFailure(error);
-        }
-        throw error;
-      }
+      if (error instanceof UnauthorizedException) throw error;
       this.logDatabaseFailure(error);
       throw new ServiceUnavailableException('User provisioning unavailable.');
     }
