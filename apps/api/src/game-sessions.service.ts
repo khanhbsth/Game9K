@@ -1,5 +1,5 @@
 import {
-  ConflictException, ForbiddenException, Injectable, NotFoundException,
+  BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException,
   ServiceUnavailableException, TooManyRequestsException, UnauthorizedException,
 } from '@nestjs/common';
 import type { PoolClient } from 'pg';
@@ -27,7 +27,7 @@ export class GameSessionsService {
 
   async createSession(subject: string, input: { game_id: string; game_version_id: string; game_origin: string }) {
     if (!UUID.test(input.game_id) || !UUID.test(input.game_version_id)) throw new NotFoundException('Published game version not found.');
-    const gameOrigin = validateGameOrigin(input.game_origin, this.allowedOrigins());
+    let gameOrigin: string;\n    try { gameOrigin = validateGameOrigin(input.game_origin, this.allowedOrigins()); }\n    catch { throw new BadRequestException('Requested game origin is not approved.'); }
     const apiBaseUrl = this.apiBaseUrl();
     const ticket = generateOpaqueToken();
     const ticketHash = hashSecret(ticket);
