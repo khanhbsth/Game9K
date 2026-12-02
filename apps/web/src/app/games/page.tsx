@@ -46,6 +46,7 @@ export default async function GamesPage({
   let data: CatalogResponse | null = null;
   let unavailable = false;
   let subjects: SubjectFacet[] = [];
+  let subjectsUnavailable = false;
 
   if (apiBase) {
     try {
@@ -55,15 +56,19 @@ export default async function GamesPage({
       url.searchParams.set('page', String(page));
       url.searchParams.set('page_size', '20');
       url.searchParams.set('sort', sort);
-      const [response, facetsResponse] = await Promise.all([
+      const [catalogResult, facetsResult] = await Promise.allSettled([
         fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(5000) }),
         fetch(new URL(`${apiBase}/v1/catalog/games/subjects`), { cache: 'no-store', signal: AbortSignal.timeout(5000) }),
       ]);
-      if (!response.ok) throw new Error('Catalog API unavailable');
-      data = await response.json() as CatalogResponse;
-      if (facetsResponse.ok) {
-        const facets = await facetsResponse.json() as { items: SubjectFacet[] };
+      if (catalogResult.status !== 'fulfilled' || !catalogResult.value.ok) throw new Error('Catalog API unavailable');
+      data = await catalogResult.value.json() as CatalogResponse;
+      try {
+        if (facetsResult.status !== 'fulfilled' || !facetsResult.value.ok) throw new Error('Subject filters unavailable');
+        const facets = await facetsResult.value.json() as { items: SubjectFacet[] };
+        if (!Array.isArray(facets.items)) throw new Error('Invalid subject filters');
         subjects = facets.items;
+      } catch {
+        subjectsUnavailable = true;
       }
     } catch {
       unavailable = true;
@@ -85,10 +90,11 @@ export default async function GamesPage({
       </section>
       <form className="catalog-filters" action="/games">
         <label>{locale === "en" ? "Find games" : "Tìm game"}<input name="q" type="search" maxLength={120} placeholder={locale === "en" ? "Game title or keywords…" : "Tên game hoặc từ khóa…"} defaultValue={q}/></label>
-        <label>{locale === "en" ? "Subject / topic" : "Môn học / chủ đề"}<select name="subject" defaultValue={subject}><option value="">{locale === "en" ? "All subjects" : "Tất cả chủ đề"}</option>{subjects.map((facet) => <option key={facet.subject} value={facet.subject}>{facet.subject} ({facet.game_count})</option>)}</select></label>
+        <label>{locale === "en" ? "Subject / topic" : "Môn học / chủ đề"}<select name="subject" defaultValue={subject}><option value="">{locale === "en" ? "All subjects" : "Tất cả chủ đề"}</option>{subject && !subjects.some((facet) => facet.subject === subject) && <option value={subject}>{subject}</option>}{subjects.map((facet) => <option key={facet.subject} value={facet.subject}>{facet.subject} ({facet.game_count})</option>)}</select></label>
         <label>{locale === "en" ? "Sort by" : "Sắp xếp"}<select name="sort" defaultValue={sort}><option value="newest">{locale === "en" ? "Recently published" : "Mới xuất bản"}</option><option value="title_asc">{locale === "en" ? "Game title A–Z" : "Tên game A–Z"}</option></select></label>
         <button className="primary" type="submit">{locale === "en" ? "Search" : "Tìm kiếm"}</button>
       </form>
+      {subjectsUnavailable && !unavailable && <p role="status" className="catalog-count">{locale === "en" ? "Subject filters are temporarily unavailable. The game list is still available." : "Bộ lọc chủ đề tạm thời chưa khả dụng. Danh sách game vẫn hiển thị."}</p>}
       {unavailable ? (
         <section className="catalog-empty"><h2>{locale === "en" ? "Catalogue temporarily unavailable" : "Danh mục tạm thời chưa khả dụng"}</h2><p>{locale === "en" ? "GAME9K cannot connect to the catalogue API. Please try again later." : "GAME9K chưa kết nối được Catalog API. Vui lòng thử lại sau."}</p></section>
       ) : data && data.items.length === 0 ? (
