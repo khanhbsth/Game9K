@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { adminApi } from '../../lib/admin-api.js';
 
 type View = 'overview' | 'reviews' | 'publishing' | 'safety' | 'projects' | 'audit' | 'settings';
 type Status = 'In Review' | 'Changes Requested' | 'Approved' | 'Rejected' | 'Published';
@@ -47,6 +48,39 @@ export default function AdminPage() {
   ]);
   const [toast, setToast] = useState('');
   const [milestone, setMilestone] = useState('Under review');
+  const [apiConnected, setApiConnected] = useState(false);
+  const [apiMessage, setApiMessage] = useState('Đang kiểm tra kết nối API…');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    adminApi<{ items: Array<Record<string, unknown>> }>('/submissions', { signal: controller.signal })
+      .then(({ items }) => {
+        const mapped: Submission[] = items.map((row) => {
+          const status = String(row.status ?? 'submitted');
+          const labels: Record<string, Status> = { submitted: 'In Review', in_review: 'In Review', changes_requested: 'Changes Requested', approved: 'Approved', rejected: 'Rejected', published: 'Published' };
+          const goals = Array.isArray(row.learning_goals) ? row.learning_goals : [];
+          const tags = Array.isArray(row.subject_tags) ? row.subject_tags : [];
+          return {
+            id: String(row.submission_id), title: String(row.title ?? 'Untitled game'),
+            studio: String(row.studio_name ?? 'Unverified studio'), subject: tags.map(String).join(' · ') || 'Game submission',
+            age: String((row.audience as Record<string, unknown> | undefined)?.age_band ?? 'Not specified'),
+            status: labels[status] ?? 'In Review', summary: String(row.summary ?? row.description ?? 'No summary provided.'),
+            objective: goals.map((goal) => typeof goal === 'string' ? goal : JSON.stringify(goal)).join(' · ') || 'Learning objective not provided.',
+            scores: [4, 4, 4, 4, 4], reviewer: undefined,
+          };
+        });
+        setItems(mapped);
+        if (mapped[0]) { setSelected(mapped[0].id); setScores(mapped[0].scores); }
+        setApiConnected(true);
+        setApiMessage('Connected · data loaded from API');
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        setApiConnected(false);
+        setApiMessage(error instanceof Error ? error.message : 'API unavailable; demo data shown.');
+      });
+    return () => controller.abort();
+  }, []);
 
   const active = items.find((item) => item.id === selected) ?? items[0];
   const filtered = useMemo(() => items.filter((item) =>
@@ -61,7 +95,7 @@ export default function AdminPage() {
   function record(action: string, target: string, result = 'Recorded (demo)') {
     setAudit((current) => [{ time: new Date().toLocaleTimeString('vi-VN'), actor: 'admin.demo', action, target, result }, ...current]);
   }
-  function decide(action: 'accept' | 'changes' | 'reject') {
+  async function decide(action: 'accept' | 'changes' | 'reject') {
     if (!active) return;
     if (!noConflict) return notify('Xác nhận không có xung đột lợi ích trước khi quyết định.');
     if (!checklist.every((_, index) => checks[`${active.id}-${index}`])) return notify('Hoàn thành checklist an toàn trước khi quyết định.');
@@ -69,12 +103,28 @@ export default function AdminPage() {
     const reason = window.prompt('Ghi lý do / evidence (tối thiểu 10 ký tự):')?.trim() ?? '';
     if (reason.length < 10) return notify('Cần nhập lý do cụ thể (ít nhất 10 ký tự).');
     const status: Status = action === 'accept' ? 'Approved' : action === 'reject' ? 'Rejected' : 'Changes Requested';
-    setItems((current) => current.map((item) => item.id === active.id ? { ...item, status, scores, reviewer: 'reviewer.demo' } : item));
+    if (apiConnected) {
+      const decision = action === 'accept' ? 'accept' : action === 'reject' ? 'reject' : 'request_changes';
+      try {
+        await adminApi(`/submissions/${active.id}/review`, { method: 'POST', body: JSON.stringify({
+          decision, reason, conflict_declared: true,
+          scores: { learning_objective: scores[0], content_accuracy: scores[1], age_appropriateness: scores[2], gameplay_feedback: scores[3], accessibility: scores[4] },
+          checklist: { ip_ownership: true, safety_metadata: true, tracker_review: true, build_scan: true },
+        }) });
+      } catch (error) { return notify(error instanceof Error ? error.message : 'Không lưu được review.'); }
+    }
+    setItems((current) => current.map((item) => item.id === active.id ? { ...item, status, scores, reviewer: apiConnected ? 'reviewer.current' : 'reviewer.demo' } : item));
     record(`review.${action}`, `submission:${active.id}`);
     notify(`Đã lưu quyết định demo cho ${active.title}.`);
   }
-  function publish(item: Submission) {
+  async function publish(item: Submission) {
     if (item.status !== 'Approved') return notify('Chỉ phiên bản đã được duyệt mới có thể publish.');
+    if (apiConnected) {
+      const reason = window.prompt('Publication rationale (ít nhất 10 ký tự):')?.trim() ?? '';
+      if (reason.length < 10) return notify('Cần nhập lý do publish cụ thể.');
+      try { await adminApi(`/submissions/${item.id}/publish`, { method: 'POST', body: JSON.stringify({ reason }) }); }
+      catch (error) { return notify(error instanceof Error ? error.message : 'Không publish được.'); }
+    }
     setItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, status: 'Published' } : entry));
     record('game.version_published', `submission:${item.id}`);
     notify(`${item.title} đã publish trong dữ liệu demo.`);
@@ -106,6 +156,7 @@ export default function AdminPage() {
       <section className="main-area">
         <header className="topbar"><div className="breadcrumb">GAME9K <span>/</span> {labels[view]}</div><div className="top-actions"><span className="role">REVIEWER VIEW</span><span className="avatar">AD</span></div></header>
         <div className="page-content">
+          <div className="notice" role="status">{apiConnected ? apiMessage : `DEMO MODE · ${apiMessage}`}</div>
           {view === 'overview' && <>
             <div className="page-heading"><div><p className="eyebrow">OPERATIONS OVERVIEW</p><h1>Good evening, Admin</h1><p className="subheading">Tình trạng kiểm duyệt, an toàn cộng đồng và Launchpad.</p></div><button className="button primary" onClick={() => setView('reviews')}>Open review queue <span>→</span></button></div>
             <div className="stats">
