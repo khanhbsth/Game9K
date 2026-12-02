@@ -8,6 +8,8 @@ test('missing API fields use localized interface fallbacks', () => {
   assert.deepEqual([vi.title, vi.studio, vi.subject, vi.age, vi.summary, vi.objective], ['Game chưa có tên', 'Studio chưa xác minh', 'Hồ sơ game', 'Chưa xác định', 'Chưa có phần tóm tắt.', 'Chưa có mục tiêu học tập.']);
   assert.deepEqual([en.title, en.studio, en.subject, en.age, en.summary, en.objective], ['Untitled game', 'Unverified studio', 'Game submission', 'Not specified', 'No summary provided.', 'Learning objective not provided.']);
   assert.equal(vi.status, 'In Review');
+  assert.deepEqual(vi.scores, [null, null, null, null, null]);
+  assert.deepEqual(en.scores, [null, null, null, null, null]);
 });
 
 test('API content and workflow status are preserved across locales', () => {

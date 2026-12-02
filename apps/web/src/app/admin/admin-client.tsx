@@ -5,6 +5,7 @@ import { adminApi } from '../../lib/admin-api';
 import { LanguageSwitch } from '@/components/language-switch';
 import type { Locale } from '@/lib/i18n/server';
 import { mapSubmission, type Submission, type Status } from './submission-mapping';
+import { scoreProblem } from './review-scores';
 import { createContext, useContext } from 'react';
 
 const adminVi: Record<string, string> = {
@@ -91,13 +92,15 @@ const adminVi: Record<string, string> = {
   "REVIEW WORKBENCH": "BÀN THẨM ĐỊNH",
   "LEARNING OBJECTIVE": "MỤC TIÊU HỌC TẬP",
   "Education & UX rubric": "Tiêu chí giáo dục và trải nghiệm",
-  "Score 1–5": "Điểm 1–5",
+  "Score 1–5 (required)": "Điểm 1–5 (bắt buộc)",
+  "Scores are a local draft until a decision is saved; reloading clears unsaved scores.": "Điểm là bản nháp cục bộ đến khi lưu quyết định; tải lại trang sẽ xóa điểm chưa lưu.",
   "Safety & compliance checklist": "Danh sách an toàn và tuân thủ",
   "All mandatory": "Tất cả đều bắt buộc",
   "Accept": "Chấp nhận",
   "Request changes": "Yêu cầu chỉnh sửa",
   "Reject": "Từ chối",
   "Select a submission.": "Chọn một hồ sơ.",
+  "Select score": "Chọn điểm",
   "Learning objective clarity": "Mục tiêu học tập rõ ràng",
   "Content accuracy": "Độ chính xác nội dung",
   "Age appropriateness": "Phù hợp độ tuổi",
@@ -168,6 +171,7 @@ const adminEn: Record<string, string> = {
   "Xác nhận không có xung đột lợi ích trước khi quyết định.": "Confirm there is no conflict of interest before deciding.",
   "Hoàn thành checklist an toàn trước khi quyết định.": "Complete the safety checklist before deciding.",
   "Không thể Accept: có rubric dưới ngưỡng 3/5.": "Cannot accept: a rubric score is below 3/5.",
+  "Hãy chọn điểm cho cả năm tiêu chí trước khi quyết định.": "Choose scores for all five criteria before deciding.",
   "Ghi lý do / evidence (tối thiểu 10 ký tự):": "Enter a reason or evidence (at least 10 characters):",
   "Cần nhập lý do cụ thể (ít nhất 10 ký tự).": "Enter a specific reason (at least 10 characters).",
   "Không lưu được review.": "Could not save the review.",
@@ -185,9 +189,9 @@ type View = 'overview' | 'reviews' | 'publishing' | 'safety' | 'projects' | 'aud
 type Audit = { time: string; actor: string; action: string; target: string; result: string };
 
 const initial: Submission[] = [
-  { id: 'S-908', title: 'Brain Quest', studio: 'BrightPath Games', subject: 'Science · Biology', age: '9–12', status: 'In Review', summary: 'Game giải đố về não bộ và hệ thần kinh; 4 learning objectives.', objective: 'Người chơi phân biệt được 3 vùng chức năng cơ bản của não.', scores: [4, 4, 5, 4, 3] },
-  { id: 'S-905', title: 'Code Creator', studio: 'PixelSeed Studio', subject: 'Technology · Coding', age: '12–15', status: 'Changes Requested', summary: 'Game học tư duy lập trình qua câu đố kéo-thả.', objective: 'Người chơi xây chuỗi lệnh có điều kiện và vòng lặp.', scores: [3, 5, 4, 3, 2] },
-  { id: 'S-901', title: 'Money Master', studio: 'NorthStar Lab', subject: 'Financial literacy', age: '15+', status: 'In Review', summary: 'Mô phỏng lập ngân sách và ra quyết định chi tiêu.', objective: 'Người chơi phân biệt chi phí cố định và biến đổi.', scores: [4, 4, 4, 4, 4] },
+  { id: 'S-908', title: 'Brain Quest', studio: 'BrightPath Games', subject: 'Science · Biology', age: '9–12', status: 'In Review', summary: 'Game giải đố về não bộ và hệ thần kinh; 4 learning objectives.', objective: 'Người chơi phân biệt được 3 vùng chức năng cơ bản của não.', scores: [null, null, null, null, null] },
+  { id: 'S-905', title: 'Code Creator', studio: 'PixelSeed Studio', subject: 'Technology · Coding', age: '12–15', status: 'Changes Requested', summary: 'Game học tư duy lập trình qua câu đố kéo-thả.', objective: 'Người chơi xây chuỗi lệnh có điều kiện và vòng lặp.', scores: [null, null, null, null, null] },
+  { id: 'S-901', title: 'Money Master', studio: 'NorthStar Lab', subject: 'Financial literacy', age: '15+', status: 'In Review', summary: 'Mô phỏng lập ngân sách và ra quyết định chi tiêu.', objective: 'Người chơi phân biệt chi phí cố định và biến đổi.', scores: [null, null, null, null, null] },
 ];
 
 const rubric = ['Learning objective clarity', 'Content accuracy', 'Age appropriateness', 'Gameplay & feedback', 'Accessibility'];
@@ -223,7 +227,7 @@ function AdminContent({ locale }: { locale: Locale }) {
   const [filter, setFilter] = useState('all');
   const [checks, setChecks] = useState<Record<string, boolean>>({});
   const [noConflict, setNoConflict] = useState(false);
-  const [scores, setScores] = useState<number[]>([4, 4, 5, 4, 3]);
+  const [scores, setScores] = useState<(number | null)[]>([null, null, null, null, null]);
   const [audit, setAudit] = useState<Audit[]>([
     { time: '21:14:02', actor: 'reviewer.03', action: 'review.assigned', target: 'submission:S-908', result: 'Success' },
     { time: '20:48:31', actor: 'admin.01', action: 'project.display_approved', target: 'project:P-101', result: 'Success' },
@@ -269,7 +273,9 @@ function AdminContent({ locale }: { locale: Locale }) {
     if (!active) return;
     if (!noConflict) return notify('Xác nhận không có xung đột lợi ích trước khi quyết định.');
     if (!checklist.every((_, index) => checks[`${active.id}-${index}`])) return notify('Hoàn thành checklist an toàn trước khi quyết định.');
-    if (action === 'accept' && scores.some((score) => score < 3)) return notify('Không thể Accept: có rubric dưới ngưỡng 3/5.');
+    const scoreError = scoreProblem(scores, action);
+    if (scoreError === 'incomplete') return notify('Hãy chọn điểm cho cả năm tiêu chí trước khi quyết định.');
+    if (scoreError === 'below-threshold') return notify('Không thể Accept: có rubric dưới ngưỡng 3/5.');
     const reason = window.prompt(tr("Ghi lý do / evidence (tối thiểu 10 ký tự):"))?.trim() ?? '';
     if (reason.length < 10) return notify('Cần nhập lý do cụ thể (ít nhất 10 ký tự).');
     const status: Status = action === 'accept' ? 'Approved' : action === 'reject' ? 'Rejected' : 'Changes Requested';
@@ -298,6 +304,13 @@ function AdminContent({ locale }: { locale: Locale }) {
     setItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, status: 'Published' } : entry));
     record('game.version_published', `submission:${item.id}`);
     notify(apiConnected ? (locale === "en" ? `${item.title} published.` : `Đã xuất bản ${item.title}.`) : (locale === "en" ? `${item.title} published in demo data.` : `${item.title} đã publish trong dữ liệu demo.`));
+  }
+  function updateScore(index: number, value: number) {
+    if (!active) return;
+    setScores((current) => current.map((score, i) => i === index ? value : score));
+    setItems((current) => current.map((item) => item.id === active.id
+      ? { ...item, scores: item.scores.map((score, i) => i === index ? value : score) }
+      : item));
   }
   function selectItem(item: Submission) {
     setSelected(item.id);
@@ -356,8 +369,9 @@ function AdminContent({ locale }: { locale: Locale }) {
               <div className="panel workbench">
                 {active ? <><div className="workbench-title"><div><h2>{active.title}</h2><p className="muted">{active.id}</p><p className="muted">{active.studio} · {active.age} · {apiConnected ? active.subject : tr(active.subject)}</p></div><StatusPill status={active.status} /></div>
                   <p className="summary">{apiConnected ? active.summary : tr(active.summary)}</p><div className="objective"><small>{tr("LEARNING OBJECTIVE")}</small><strong>{apiConnected ? active.objective : tr(active.objective)}</strong></div>
-                  <div className="section-heading"><h3>{tr("Education & UX rubric")}</h3><small>{tr("Score 1–5")}</small></div>
-                  <div className="rubric">{rubric.map((criterion, index) => <label key={criterion}>{tr(criterion)}<select value={scores[index]} onChange={(e) => setScores((old) => old.map((score, i) => i === index ? Number(e.target.value) : score))}>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} / 5</option>)}</select></label>)}</div>
+                  <div className="section-heading"><h3>{tr("Education & UX rubric")}</h3><small>{tr("Score 1–5 (required)")}</small></div>
+                  <div className="rubric">{rubric.map((criterion, index) => <label key={criterion}>{tr(criterion)}<select required value={scores[index] ?? ""} onChange={(e) => updateScore(index, Number(e.target.value))}><option value="" disabled>{tr("Select score")}</option>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} / 5</option>)}</select></label>)}</div>
+                  <p className="footnote">{tr("Scores are a local draft until a decision is saved; reloading clears unsaved scores.")}</p>
                   <div className="section-heading"><h3>{tr("Safety & compliance checklist")}</h3><small>{tr("All mandatory")}</small></div>
                   <div className="checklist">{checklist.map((text, index) => <label key={text}><input type="checkbox" checked={!!checks[`${active.id}-${index}`]} onChange={(e) => setChecks((old) => ({ ...old, [`${active.id}-${index}`]: e.target.checked }))} />{tr(text)}</label>)}</div>
                   <div className="notice">{tr("Reviewer phải khai báo xung đột lợi ích. Publish là quyền riêng của approver độc lập.")}</div>

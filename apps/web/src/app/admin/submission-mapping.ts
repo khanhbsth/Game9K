@@ -1,7 +1,7 @@
 import type { Locale } from '../../lib/i18n/server';
 
 export type Status = 'In Review' | 'Changes Requested' | 'Approved' | 'Rejected' | 'Published';
-export type Submission = { id: string; title: string; studio: string; subject: string; age: string; status: Status; summary: string; objective: string; scores: number[]; reviewer?: string };
+export type Submission = { id: string; title: string; studio: string; subject: string; age: string; status: Status; summary: string; objective: string; scores: (number | null)[]; reviewer?: string };
 
 /** Translate only interface fallbacks, never fields supplied by the API. */
 export function mapSubmission(row: Record<string, unknown>, locale: Locale): Submission {
@@ -15,6 +15,6 @@ export function mapSubmission(row: Record<string, unknown>, locale: Locale): Sub
     age: String((row.audience as Record<string, unknown> | undefined)?.age_band ?? (locale === 'en' ? 'Not specified' : 'Chưa xác định')),
     status: labels[status] ?? 'In Review', summary: String(row.summary ?? row.description ?? (locale === 'en' ? 'No summary provided.' : 'Chưa có phần tóm tắt.')),
     objective: goals.map((goal) => typeof goal === 'string' ? goal : JSON.stringify(goal)).join(' · ') || (locale === 'en' ? 'Learning objective not provided.' : 'Chưa có mục tiêu học tập.'),
-    scores: [4, 4, 4, 4, 4], reviewer: undefined,
+    scores: [null, null, null, null, null], reviewer: undefined,
   };
 }
