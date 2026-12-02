@@ -16,6 +16,7 @@ export class GameCatalogController {
     @Query('subject') subject?: string | string[],
     @Query('page') pageValue?: string | string[],
     @Query('page_size') pageSizeValue?: string | string[],
+    @Query('sort') sortValue?: string | string[],
   ) {
     if (query !== undefined && (typeof query !== 'string' || query.trim().length > 120 || query.includes('\0'))) {
       throw new BadRequestException('Search query must be 120 characters or fewer.');
@@ -25,6 +26,10 @@ export class GameCatalogController {
     }
     if (pageValue !== undefined && typeof pageValue !== 'string') throw new BadRequestException('page must be a single value.');
     if (pageSizeValue !== undefined && typeof pageSizeValue !== 'string') throw new BadRequestException('page_size must be a single value.');
+    if (sortValue !== undefined && (typeof sortValue !== 'string' || !['newest', 'title_asc'].includes(sortValue))) {
+      throw new BadRequestException('sort must be newest or title_asc.');
+    }
+    const sort = sortValue ?? 'newest';
     const page = this.parsePositiveInteger(pageValue, 1, 1_000_000, 'page');
     const pageSize = this.parsePositiveInteger(pageSizeValue, 20, MAX_PAGE_SIZE, 'page_size');
     const offset = (page - 1) * pageSize;
@@ -49,11 +54,15 @@ export class GameCatalogController {
            ) published_version ON true
           WHERE g.status = 'published'
             AND ($1::text IS NULL OR g.title ILIKE '%' || $1 || '%'
-                 OR COALESCE(g.summary, '') ILIKE '%' || $1 || '%')
+                 OR COALESCE(g.summary, '') ILIKE '%' || $1 || '%'
+                 OR COALESCE(g.description, '') ILIKE '%' || $1 || '%'
+                 OR g.learning_goals::text ILIKE '%' || $1 || '%')
             AND ($2::text IS NULL OR g.subject_tags @> jsonb_build_array($2::text))
-          ORDER BY published_version.published_at DESC NULLS LAST, g.title ASC, g.game_id ASC
+          ORDER BY CASE WHEN $5 = 'title_asc' THEN g.title END ASC,
+                   CASE WHEN $5 = 'newest' THEN published_version.published_at END DESC NULLS LAST,
+                   g.game_id ASC
           LIMIT $3 OFFSET $4`,
-        [search, subjectTag, pageSize, offset],
+        [search, subjectTag, pageSize, offset, sort],
       );
       const count = await this.pool().query(
         `SELECT count(*)::int AS total
@@ -62,7 +71,9 @@ export class GameCatalogController {
             AND EXISTS (SELECT 1 FROM public.game_versions v
                          WHERE v.game_id = g.game_id AND v.status = 'published')
             AND ($1::text IS NULL OR g.title ILIKE '%' || $1 || '%'
-                 OR COALESCE(g.summary, '') ILIKE '%' || $1 || '%')
+                 OR COALESCE(g.summary, '') ILIKE '%' || $1 || '%'
+                 OR COALESCE(g.description, '') ILIKE '%' || $1 || '%'
+                 OR g.learning_goals::text ILIKE '%' || $1 || '%')
             AND ($2::text IS NULL OR g.subject_tags @> jsonb_build_array($2::text))`,
         [search, subjectTag],
       );
@@ -74,6 +85,27 @@ export class GameCatalogController {
     } catch (error) {
       if (error instanceof BadRequestException) throw error;
       throw new ServiceUnavailableException('Could not load the published game catalog.');
+    }
+  }
+
+  @Get('subjects')
+  async listSubjects() {
+    try {
+      const result = await this.pool().query(
+        `SELECT tag AS subject, count(DISTINCT g.game_id)::int AS game_count
+           FROM public.games g
+           JOIN public.game_versions v ON v.game_id = g.game_id AND v.status = 'published'
+           CROSS JOIN LATERAL jsonb_array_elements_text(
+             CASE WHEN jsonb_typeof(g.subject_tags) = 'array' THEN g.subject_tags ELSE '[]'::jsonb END
+           ) AS tags(tag)
+          WHERE g.status = 'published' AND length(trim(tag)) BETWEEN 1 AND 48
+          GROUP BY tag
+          ORDER BY count(DISTINCT g.game_id) DESC, tag ASC
+          LIMIT 100`,
+      );
+      return { items: result.rows };
+    } catch {
+      throw new ServiceUnavailableException('Could not load published game subjects.');
     }
   }
 

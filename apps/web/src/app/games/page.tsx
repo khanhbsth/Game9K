@@ -17,6 +17,7 @@ type Game = {
   version_no: string;
   published_at: string | null;
 };
+type SubjectFacet = { subject: string; game_count: number };
 type CatalogResponse = {
   items: Game[];
   pagination: { page: number; page_size: number; total: number; total_pages: number };
@@ -30,16 +31,18 @@ function values(value: unknown): string[] {
 export default async function GamesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string | string[]; subject?: string | string[]; page?: string | string[] }>;
+  searchParams: Promise<{ q?: string | string[]; subject?: string | string[]; page?: string | string[]; sort?: string | string[] }>;
 }) {
   const params = await searchParams;
   const q = typeof params.q === 'string' ? params.q.slice(0, 120) : '';
   const subject = typeof params.subject === 'string' ? params.subject.slice(0, 48) : '';
   const pageParam = typeof params.page === 'string' ? params.page : '';
   const page = /^\d+$/.test(pageParam) ? Math.max(1, Number(pageParam)) : 1;
+  const sort = params.sort === 'title_asc' ? 'title_asc' : 'newest';
   const apiBase = process.env.NEXT_PUBLIC_GAME9K_API_URL?.replace(/\/$/, '');
   let data: CatalogResponse | null = null;
   let unavailable = false;
+  let subjects: SubjectFacet[] = [];
 
   if (apiBase) {
     try {
@@ -48,9 +51,17 @@ export default async function GamesPage({
       if (subject) url.searchParams.set('subject', subject);
       url.searchParams.set('page', String(page));
       url.searchParams.set('page_size', '20');
-      const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(5000) });
+      url.searchParams.set('sort', sort);
+      const [response, facetsResponse] = await Promise.all([
+        fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(5000) }),
+        fetch(new URL(`${apiBase}/v1/catalog/games/subjects`), { cache: 'no-store', signal: AbortSignal.timeout(5000) }),
+      ]);
       if (!response.ok) throw new Error('Catalog API unavailable');
       data = await response.json() as CatalogResponse;
+      if (facetsResponse.ok) {
+        const facets = await facetsResponse.json() as { items: SubjectFacet[] };
+        subjects = facets.items;
+      }
     } catch {
       unavailable = true;
     }
@@ -71,7 +82,8 @@ export default async function GamesPage({
       </section>
       <form className="catalog-filters" action="/games">
         <label>Tìm game<input name="q" type="search" maxLength={120} placeholder="Tên game hoặc từ khóa…" defaultValue={q}/></label>
-        <label>Môn học / chủ đề<input name="subject" maxLength={48} placeholder="Ví dụ: Toán học" defaultValue={subject}/></label>
+        <label>Môn học / chủ đề<select name="subject" defaultValue={subject}><option value="">Tất cả chủ đề</option>{subjects.map((facet) => <option key={facet.subject} value={facet.subject}>{facet.subject} ({facet.game_count})</option>)}</select></label>
+        <label>Sắp xếp<select name="sort" defaultValue={sort}><option value="newest">Mới xuất bản</option><option value="title_asc">Tên game A–Z</option></select></label>
         <button className="primary" type="submit">Tìm kiếm</button>
       </form>
       {unavailable ? (
@@ -94,9 +106,9 @@ export default async function GamesPage({
           </section>
           {data && data.pagination.total_pages > 1 && (
             <nav className="catalog-pagination" aria-label="Phân trang">
-              {page > 1 && <Link href={`/games?${new URLSearchParams({ ...(q ? {q} : {}), ...(subject ? {subject} : {}), page: String(page - 1) })}`}>← Trang trước</Link>}
+              {page > 1 && <Link href={`/games?${new URLSearchParams({ ...(q ? {q} : {}), ...(subject ? {subject} : {}), sort, page: String(page - 1) })}`}>← Trang trước</Link>}
               <span>Trang {data.pagination.page} / {data.pagination.total_pages}</span>
-              {page < data.pagination.total_pages && <Link href={`/games?${new URLSearchParams({ ...(q ? {q} : {}), ...(subject ? {subject} : {}), page: String(page + 1) })}`}>Trang sau →</Link>}
+              {page < data.pagination.total_pages && <Link href={`/games?${new URLSearchParams({ ...(q ? {q} : {}), ...(subject ? {subject} : {}), sort, page: String(page + 1) })}`}>Trang sau →</Link>}
             </nav>
           )}
         </>
