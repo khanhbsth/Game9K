@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { SiteHeader } from '@/components/site-header';
+import { audienceText } from '../audience';
 
 type Game = {
   game_id: string;
@@ -67,7 +68,7 @@ export default async function GameDetailPage({ params }: { params: Promise<{ gam
       </section>
       <section className="game-detail-section">
         <h2>{locale === "en" ? "Who is it for?" : "Dành cho ai?"}</h2>
-        <p>{typeof game.audience === 'string' ? game.audience : JSON.stringify(game.audience)}</p>
+        <p>{audienceText(game.audience, locale)}</p>
       </section>
       <div className="game-tags">{list(game.subject_tags).map((tag) => <span key={tag}>{tag}</span>)}</div>
       <footer><span>{locale === "en" ? "GAME9K · Play thoughtfully" : "GAME9K · Chơi có chọn lọc"}</span><Link href="/games">{locale === "en" ? "Explore more games" : "Khám phá thêm game"}</Link></footer>
