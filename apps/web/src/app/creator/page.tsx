@@ -26,7 +26,6 @@ export default async function CreatorPage() {
         <Link className="login-cta" href="/login">{locale === "en" ? "Sign in" : "Đăng nhập"}</Link>
       </SiteHeader>
       <section className="catalog-hero">
-        <p className="eyebrow">K3 · CREATE</p>
         <h1>Creator Studio.</h1>
         <p className="intro">{locale === "en" ? "Submit games for review, track feedback and manage versions in a transparent process." : "Gửi game để thẩm định, theo dõi phản hồi và quản lý phiên bản trong một quy trình minh bạch."}</p>
       </section>

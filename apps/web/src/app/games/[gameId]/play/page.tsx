@@ -22,7 +22,7 @@ export default async function GamePlayPage({ params }: { params: Promise<{ gameI
 
   return (
     <main className="shell">
-      <SiteHeader active="discover"><Link className="login-cta" href={`/games/${game.game_id}`}>{locale === "en" ? "Back to game" : "← Quay lại game"}</Link></SiteHeader>
+      <SiteHeader active="discover"><Link className="login-cta" href={`/games/${game.game_id}`}>{locale === "en" ? "Back to game" : "Quay lại game"}</Link></SiteHeader>
       <section className="game-detail-hero">
         
         <p className="game-card-kicker">{game.studio_name} · {locale === "en" ? "Version" : "Phiên bản"} {game.version_no}</p>
@@ -34,7 +34,7 @@ export default async function GamePlayPage({ params }: { params: Promise<{ gameI
         <h2>{locale === "en" ? "Published. The play environment is being prepared." : "Đã xuất bản. Đang hoàn thiện môi trường chơi."}</h2>
         <p>{locale === "en" ? "GAME9K has not received a safe launch URL for this version. To protect players, it does not open build references or embed content from unverified sources." : "GAME9K chưa nhận được địa chỉ khởi chạy an toàn cho phiên bản này. Để bảo vệ người chơi, hệ thống không tự mở build reference hoặc nhúng nội dung từ nguồn chưa xác minh."}</p>
         <p>{locale === "en" ? "Publication does not mean the game is playable. The play button will appear when the runtime is connected and its source verified." : "Trạng thái xuất bản không đồng nghĩa với trạng thái có thể chơi. Khi Game Runtime được kết nối và kiểm tra nguồn chạy, nút chơi sẽ được bật tại đây."}</p>
-        <Link className="game-card-link" href={`/games/${game.game_id}`}>{locale === "en" ? "View game details" : "Xem thông tin game ↗"}</Link>
+        <Link className="game-card-link" href={`/games/${game.game_id}`}>{locale === "en" ? "View game details" : "Xem thông tin game"}</Link>
       </section>
       <footer><span>GAME9K · Safe game launch</span><Link href="/games">{locale === "en" ? "Explore other games" : "Khám phá game khác"}</Link></footer>
     </main>

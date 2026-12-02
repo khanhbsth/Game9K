@@ -25,3 +25,10 @@ Ngày: 02/12/2026. Phạm vi: mã nguồn web hiện tại và quy tắc Floor t
 3. Build với font production và kiểm tra desktop/mobile ở các độ rộng trong `AGENTS.md`, kiểm tra keyboard, reduced motion, contrast, trạng thái lỗi và dữ liệu thực. Chạy các kiểm tra Theme9K thích hợp và ghi rõ những điểm không thể chạy.
 
 Báo cáo này không thay đổi giao diện hay tuyên bố hệ thống đã đạt đầy đủ Theme9K.
+
+## Tiến độ sau audit
+
+- Đã bỏ các eyebrow trang trí ở Passport, Launchpad, Creator Studio và form/trang đăng nhập; bỏ kiểu nhấn một đoạn trong tiêu đề đăng nhập.
+- Đã bỏ mũi tên dính vào nhãn trong các liên kết catalog, game detail và play. Các liên kết và điểm đến được giữ nguyên.
+- Đây mới là một phần khắc phục trên các trang công khai. Admin, metadata nối bằng dấu chấm, token, contrast và các kiểm tra render theo Theme9K vẫn cần rà soát; không tuyên bố tuân thủ toàn bộ.
+- Bản build local được kiểm tra bằng font dự phòng do sandbox không truy cập được Google Fonts; cần kiểm tra lại với font production trước khi kết luận về bố cục.

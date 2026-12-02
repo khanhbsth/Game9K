@@ -52,7 +52,6 @@ export default async function PassportPage() {
         <Link className="login-cta" href="/login">{account.signedIn ? (locale === "en" ? "Account" : "Tài khoản") : (locale === "en" ? "Sign in" : "Đăng nhập")}</Link>
       </SiteHeader>
       <section className="catalog-hero">
-        <p className="eyebrow">K2 · KINSHIP</p>
         <h1>{locale === "en" ? "Your passport." : "Passport của bạn."}</h1>
         <p className="intro">{locale === "en" ? "Passport records your learning progress, achievements and learning streak on GAME9K." : "Passport ghi nhận tiến độ học tập, thành tựu và chuỗi ngày học của bạn trên GAME9K."}</p>
       </section>

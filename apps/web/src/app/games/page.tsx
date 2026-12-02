@@ -103,15 +103,15 @@ export default async function GamesPage({
                 <h2><Link href={`/games/${game.game_id}`}>{game.title}</Link></h2>
                 <p>{game.summary || 'Game giáo dục đã được GAME9K tuyển chọn.'}</p>
                 <div className="game-tags">{values(game.subject_tags).map((tag) => <span key={tag}>{tag}</span>)}</div>
-                <Link className="game-card-link" href={`/games/${game.game_id}`}>{locale === "en" ? "View details" : "Xem chi tiết ↗"}</Link>
+                <Link className="game-card-link" href={`/games/${game.game_id}`}>{locale === "en" ? "View details" : "Xem chi tiết"}</Link>
               </article>
             ))}
           </section>
           {data && data.pagination.total_pages > 1 && (
             <nav className="catalog-pagination" aria-label="Phân trang">
-              {page > 1 && <Link href={`/games?${new URLSearchParams({ ...(q ? {q} : {}), ...(subject ? {subject} : {}), sort, page: String(page - 1) })}`}>{locale === "en" ? "Previous page" : "← Trang trước"}</Link>}
+              {page > 1 && <Link href={`/games?${new URLSearchParams({ ...(q ? {q} : {}), ...(subject ? {subject} : {}), sort, page: String(page - 1) })}`}>{locale === "en" ? "Previous page" : "Trang trước"}</Link>}
               <span>{locale === "en" ? "Page" : "Trang"} {data.pagination.page} / {data.pagination.total_pages}</span>
-              {page < data.pagination.total_pages && <Link href={`/games?${new URLSearchParams({ ...(q ? {q} : {}), ...(subject ? {subject} : {}), sort, page: String(page + 1) })}`}>{locale === "en" ? "Next page" : "Trang sau →"}</Link>}
+              {page < data.pagination.total_pages && <Link href={`/games?${new URLSearchParams({ ...(q ? {q} : {}), ...(subject ? {subject} : {}), sort, page: String(page + 1) })}`}>{locale === "en" ? "Next page" : "Trang sau"}</Link>}
             </nav>
           )}
         </>
