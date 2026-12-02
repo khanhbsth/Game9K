@@ -21,3 +21,12 @@ test('API content and workflow status are preserved across locales', () => {
     assert.deepEqual([mapped.title, mapped.studio, mapped.subject, mapped.age, mapped.summary, mapped.objective, mapped.status], ['Tên gốc', 'Studio source', 'Khoa học', '9–12', 'Bản gốc', 'Mục tiêu gốc', 'Approved']);
   }
 });
+
+
+test('approving reviewer comes from API review history when available', () => {
+  const row = { review_history: [{ decision: 'accept', reviewer: 'Original Name' }, { decision: 'request_changes', reviewer: 'Earlier reviewer' }] };
+  for (const locale of ['vi', 'en']) assert.equal(mapSubmission(row, locale).reviewer, 'Original Name');
+  assert.equal(mapSubmission({ review_history: [null, { decision: 'accept', reviewer: null }] }, 'en').reviewer, undefined);
+  assert.equal(mapSubmission({ review_history: [{ decision: 'reject', reviewer: 'Name' }, { decision: 'accept', reviewer: 'Old reviewer' }] }, 'en').reviewer, undefined);
+  assert.equal(mapSubmission({ review_history: [{ decision: 'accept_with_conditions', reviewer: 'Reviewer' }] }, 'en').reviewer, 'Reviewer');
+});
