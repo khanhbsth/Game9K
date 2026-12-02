@@ -147,7 +147,8 @@ export class GameSessionsService {
       );
       const session = result.rows[0];
       if (!session || session.event_token_hash !== hashSecret(token) ||
-          new Date(session.event_token_expires_at).getTime() <= Date.now() || session.game_origin !== origin ||\n          session.api_audience !== new URL(this.apiBaseUrl()).origin) {
+          new Date(session.event_token_expires_at).getTime() <= Date.now() || session.game_origin !== origin ||
+          session.api_audience !== new URL(this.apiBaseUrl()).origin) {
         throw new UnauthorizedException('Session event credential is invalid, expired, or not valid for this origin.');
       }
       const duplicate = await client.query(
