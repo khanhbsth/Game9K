@@ -36,7 +36,7 @@ export default async function GamePlayPage({ params }: { params: Promise<{ gameI
         <p>{locale === "en" ? "Publication does not mean the game is playable. The play button will appear when the runtime is connected and its source verified." : "Trạng thái xuất bản không đồng nghĩa với trạng thái có thể chơi. Khi Game Runtime được kết nối và kiểm tra nguồn chạy, nút chơi sẽ được bật tại đây."}</p>
         <Link className="game-card-link" href={`/games/${game.game_id}`}>{locale === "en" ? "View game details" : "Xem thông tin game"}</Link>
       </section>
-      <footer><span>GAME9K · Safe game launch</span><Link href="/games">{locale === "en" ? "Explore other games" : "Khám phá game khác"}</Link></footer>
+      <footer><span>{locale === "en" ? "GAME9K · Safe game launch" : "GAME9K · Khởi chạy game an toàn"}</span><Link href="/games">{locale === "en" ? "Explore other games" : "Khám phá game khác"}</Link></footer>
     </main>
   );
 }
