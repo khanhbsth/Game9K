@@ -19,7 +19,8 @@ export class GameSessionsController {
 
   @Post()
   @UseGuards(OidcAuthGuard)
-  @Header('Cache-Control', 'no-store')\n  create(@Req() request: Request & AuthenticatedRequest, @Body() body: Record<string, unknown>) {
+  @Header('Cache-Control', 'no-store')
+  create(@Req() request: Request & AuthenticatedRequest, @Body() body: Record<string, unknown>) {
     if (!body || typeof body !== 'object' || Array.isArray(body) ||
         Object.keys(body).some((key) => !['game_id', 'game_version_id', 'game_origin'].includes(key)) ||
         typeof body.game_id !== 'string' || typeof body.game_version_id !== 'string' ||
@@ -34,7 +35,8 @@ export class GameSessionsController {
   }
 
   @Post(':sessionId/exchange')
-  @Header('Cache-Control', 'no-store')\n  exchange(@Param('sessionId') sessionId: string,
+  @Header('Cache-Control', 'no-store')
+  exchange(@Param('sessionId') sessionId: string,
     @Headers('authorization') authorization: string | undefined,
     @Headers('origin') origin: string | undefined) {
     if (!UUID.test(sessionId)) throw new UnauthorizedException('Session ID is invalid.');
@@ -42,7 +44,8 @@ export class GameSessionsController {
   }
 
   @Post(':sessionId/events')
-  @Header('Cache-Control', 'no-store')\n  recordEvent(@Param('sessionId') sessionId: string,
+  @Header('Cache-Control', 'no-store')
+  recordEvent(@Param('sessionId') sessionId: string,
     @Headers('authorization') authorization: string | undefined,
     @Headers('origin') origin: string | undefined,
     @Body() body: unknown) {
