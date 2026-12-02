@@ -7,7 +7,9 @@ test('missing API fields use localized interface fallbacks', () => {
   const en = mapSubmission({ submission_id: '1' }, 'en');
   assert.deepEqual([vi.title, vi.studio, vi.subject, vi.age, vi.summary, vi.objective], ['Game chưa có tên', 'Studio chưa xác minh', 'Hồ sơ game', 'Chưa xác định', 'Chưa có phần tóm tắt.', 'Chưa có mục tiêu học tập.']);
   assert.deepEqual([en.title, en.studio, en.subject, en.age, en.summary, en.objective], ['Untitled game', 'Unverified studio', 'Game submission', 'Not specified', 'No summary provided.', 'Learning objective not provided.']);
-  assert.equal(vi.status, 'In Review');
+  assert.equal(vi.status, 'Unknown');
+  assert.equal(mapSubmission({ status: 'future_state' }, 'en').status, 'Unknown');
+  assert.equal(mapSubmission({ status: 'submitted' }, 'en').status, 'In Review');
   assert.deepEqual(vi.scores, [null, null, null, null, null]);
   assert.deepEqual(en.scores, [null, null, null, null, null]);
 });
