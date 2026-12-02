@@ -182,8 +182,8 @@ h1, h2, h3 { font-family: var(--font-display); font-synthesis: none; letter-spac
   background: color-mix(in oklab, var(--color-paper) 94%, transparent);
   border-bottom: 1px solid var(--color-ink);
   backdrop-filter: blur(14px);
+  box-shadow: 0 3px 0 -2px color-mix(in oklab, var(--color-ink) 22%, transparent);
 }
-.shell > header::after { content: ""; position: absolute; inset: auto 0 -4px; height: 1px; background: color-mix(in oklab, var(--color-ink) 22%, transparent); }
 .brand { color: var(--color-ink); font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -0.035em; }
 .tag, .status, .eyebrow { color: var(--color-muted); font-size: 12px; font-weight: 600; letter-spacing: 0.02em; text-transform: none; }
 .actions { gap: var(--space-sm); }

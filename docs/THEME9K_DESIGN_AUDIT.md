@@ -42,3 +42,11 @@ Báo cáo này không thay đổi giao diện hay tuyên bố hệ thống đã 
 - Axe `color-contrast` tại 375 và 1440 px phát hiện eyebrow màu cam của Admin có tỷ lệ 2.55:1. Đã bỏ các eyebrow trang trí của Admin và giữ mã hồ sơ trong nội dung thẩm định. Chạy lại trên 7 mục Admin với 2 ngôn ngữ: không còn lỗi tự động phát hiện; ở 1440 px axe đánh dấu 6 phần tử mỗi màn hình là **cần kiểm tra thủ công**, nên chưa thể kết luận đạt WCAG toàn diện.
 - Các trang công khai được kiểm tra tự động ở 375/1440 px trước thay đổi Admin: không có lỗi contrast được axe xác định, nhưng nhiều phần tử được đánh dấu cần kiểm tra thủ công. Trạng thái focus, disabled, lỗi và dữ liệu thực chưa được kiểm tra toàn diện.
 - Đã cập nhật tài liệu hệ thống thiết kế cho đúng họ Red Hat và cấu hình subset hiện tại. Theme9K `sloplint --render` và kiểm tra trực tiếp deployment production vẫn chưa được thực hiện.
+
+### Rà soát các kết quả contrast chưa xác định
+
+- Axe không xác định được nền của các liên kết header do pseudo-element tạo đường kẻ trang trí. Đã thay pseudo-element bằng box-shadow; chạy lại axe tại 375/1440 px với 2 ngôn ngữ: không còn kết quả chưa xác định trên header của các trang công khai đã kiểm tra, và không thấy lỗi contrast tự động trên các trang đó.
+- Bảy phần tử trên nền lưới trang chủ vẫn cần kiểm tra thủ công vì axe không tính được nền gradient. Tính từ các token được Chromium chuyển sang sRGB: chữ `--color-muted` trên `--color-rule` có tỷ lệ xấp xỉ 5.42:1; trên `--color-paper-hi` khoảng 7.67:1. Đây chỉ là kiểm tra hai màu nền lưới, **không bao phủ đầy đủ** các hiệu ứng phủ trang trí và trạng thái tương tác.
+- Sáu biểu tượng Admin và chữ G trong nút Google vẫn được axe đánh dấu không xác định do quá ngắn hoặc không phải văn bản; chúng là hình trang trí bên cạnh nhãn có nghĩa và đã được ẩn khỏi cây accessibility. Kết quả này không chứng minh contrast đồ họa.
+- Kiểm tra Tab trên 12 điểm dừng đầu của trang chủ, catalog, đăng nhập và Admin tại 375 px: các control được focus có outline 2px; với `prefers-reduced-motion`, transition được rút ngắn. Đây không phải kiểm tra mọi trạng thái hoặc mọi control.
+- Kiểm tra trên bản build local với font Red Hat nạp tạm từ nguồn; chưa xác minh các tệp font và trạng thái thật trên deployment production. `sloplint --render`, tương phản các trạng thái khác và nội dung API thực vẫn còn cần kiểm tra.

@@ -320,7 +320,7 @@ function AdminContent({ locale }: { locale: Locale }) {
           <div className="nav-group" key={group}><p>{tr(group)}</p>
             {nav.filter((item) => item.group === group).map((item) => (
               <button key={item.id} className={view === item.id ? 'nav-item active' : 'nav-item'} aria-pressed={view === item.id} onClick={() => { setView(item.id); setMobileNavOpen(false); }}>
-                <span className="nav-icon">{item.icon}</span>{tr(item.label)}
+                <span className="nav-icon" aria-hidden="true">{item.icon}</span>{tr(item.label)}
                 {item.id === 'reviews' && <span className="nav-count">{items.filter((x) => x.status === 'In Review' || x.status === 'Changes Requested').length}</span>}
               </button>
             ))}
