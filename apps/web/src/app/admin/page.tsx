@@ -238,6 +238,12 @@ export default function AdminPage() {
         .pill.blue,.pill.amber{background:var(--color-paper-2);color:var(--color-ink)}
         .nav-item:focus-visible,.button:focus-visible,.queue-row:focus-visible{outline:2px solid var(--color-focus);outline-offset:3px}
         @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+        /* Navigation contrast: inactive links must remain readable on the dark sidebar. */
+        .sidebar .nav-item{color:var(--color-paper-hi)}
+        .sidebar .nav-group>p,.sidebar .sidebar-foot{color:var(--color-paper-3)}
+        .sidebar .nav-count{color:var(--color-ink)}
+        .sidebar .nav-item.active,.sidebar .nav-item:hover{background:var(--color-paper-3);color:var(--color-ink)}
       `}</style>
     </main>
   );
