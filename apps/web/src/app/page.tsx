@@ -39,7 +39,6 @@ export default async function Home() {
             <div className="hero-index-row" key={item.code}>
               <span className="hero-index-code">{item.code}</span>
               <strong>{locale === "en" ? pillarEnglish[item.code].title : item.title}</strong>
-              <span>{locale === "en" ? pillarEnglish[item.code].detail : item.detail}</span>
             </div>
           ))}
         </aside>
