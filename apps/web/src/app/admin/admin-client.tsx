@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { adminApi } from '../../lib/admin-api';
 import { LanguageSwitch } from '@/components/language-switch';
 import type { Locale } from '@/lib/i18n/server';
+import { mapSubmission, type Submission, type Status } from './submission-mapping';
 import { createContext, useContext } from 'react';
 
 const adminVi: Record<string, string> = {
@@ -169,8 +170,6 @@ function localize(locale: Locale, value: string) { return (locale === 'vi' ? adm
 function useAdminText() { const locale = useContext(LocaleContext); return (value: string) => localize(locale, value); }
 
 type View = 'overview' | 'reviews' | 'publishing' | 'safety' | 'projects' | 'audit' | 'settings';
-type Status = 'In Review' | 'Changes Requested' | 'Approved' | 'Rejected' | 'Published';
-type Submission = { id: string; title: string; studio: string; subject: string; age: string; status: Status; summary: string; objective: string; scores: number[]; reviewer?: string };
 type Audit = { time: string; actor: string; action: string; target: string; result: string };
 
 const initial: Submission[] = [
@@ -227,20 +226,7 @@ function AdminContent({ locale }: { locale: Locale }) {
     const controller = new AbortController();
     adminApi<{ items: Array<Record<string, unknown>> }>('/submissions', { signal: controller.signal })
       .then(({ items }) => {
-        const mapped: Submission[] = items.map((row) => {
-          const status = String(row.status ?? 'submitted');
-          const labels: Record<string, Status> = { submitted: 'In Review', in_review: 'In Review', changes_requested: 'Changes Requested', approved: 'Approved', rejected: 'Rejected', published: 'Published' };
-          const goals = Array.isArray(row.learning_goals) ? row.learning_goals : [];
-          const tags = Array.isArray(row.subject_tags) ? row.subject_tags : [];
-          return {
-            id: String(row.submission_id), title: String(row.title ?? 'Untitled game'),
-            studio: String(row.studio_name ?? 'Unverified studio'), subject: tags.map(String).join(' · ') || 'Game submission',
-            age: String((row.audience as Record<string, unknown> | undefined)?.age_band ?? 'Not specified'),
-            status: labels[status] ?? 'In Review', summary: String(row.summary ?? row.description ?? 'No summary provided.'),
-            objective: goals.map((goal) => typeof goal === 'string' ? goal : JSON.stringify(goal)).join(' · ') || 'Learning objective not provided.',
-            scores: [4, 4, 4, 4, 4], reviewer: undefined,
-          };
-        });
+        const mapped = items.map((row) => mapSubmission(row, locale));
         setItems(mapped);
         if (mapped[0]) { setSelected(mapped[0].id); setScores(mapped[0].scores); }
         setApiConnected(true);
@@ -252,7 +238,7 @@ function AdminContent({ locale }: { locale: Locale }) {
         setApiMessage(error instanceof Error ? error.message : 'API unavailable; demo data shown.');
       });
     return () => controller.abort();
-  }, []);
+  }, [locale]);
 
   const active = items.find((item) => item.id === selected) ?? items[0];
   const filtered = useMemo(() => items.filter((item) =>
