@@ -2,7 +2,7 @@
 
 Ngày: 02/12/2026. Phạm vi: mã nguồn web hiện tại và quy tắc Floor trong `skills/hallmark/SKILL.md` của [Theme9K](https://github.com/khanhlegood2/Theme9K). Đây là kiểm tra thủ công theo mã nguồn, **không phải chứng nhận tuân thủ đầy đủ**; chưa chạy `sloplint --render` của Theme9K trên bản build với font production.
 
-## Kết quả
+## Kết quả tại thời điểm audit ban đầu
 
 | Tiêu chí | Nhận xét | Trạng thái |
 |---|---|---|
@@ -18,7 +18,7 @@ Ngày: 02/12/2026. Phạm vi: mã nguồn web hiện tại và quy tắc Floor t
 | Lint Theme9K | Chưa chạy lint render của repository tham chiếu; Next.js app không phải một HTML đơn lẻ. | Chưa kiểm tra |
 | Tài liệu font | `GAME9K_DESIGN_SYSTEM.md` mô tả Alegreya / Be Vietnam Pro, trong khi `layout.tsx` đang tải Red Hat. | Không nhất quán; cần cập nhật tài liệu hoặc thống nhất quyết định |
 
-## Thứ tự đề xuất
+## Thứ tự đề xuất ban đầu
 
 1. Hoàn thiện song ngữ trên **toàn bộ** giao diện, gồm menu, đăng nhập, trạng thái lỗi/trống, dữ liệu mẫu Admin và thuộc tính accessibility; lưu lựa chọn, đồng bộ `html lang`, không thay đổi route/API/auth. Không tự dịch dữ liệu do người dùng nhập hoặc API trả về nếu chưa có bản dịch nguồn.
 2. Loại bỏ eyebrow và metadata trang trí, chuẩn hóa nhãn và dấu mũi tên, sau đó rà soát token. Bảo toàn nội dung và các thao tác hiện có.
@@ -88,3 +88,9 @@ Báo cáo này không thay đổi giao diện hay tuyên bố hệ thống đã 
 
 - Hàng đợi thẩm định nay đánh dấu hồ sơ hiện đang mở bằng `aria-current`; chữ viết tắt trang trí được ẩn khỏi cây accessibility. Các nút ở overview chỉ điều hướng vào hàng đợi nên không mang trạng thái hiện tại.
 - Đã kiểm tra chọn hồ sơ bằng Enter trong demo, cả hai ngôn ngữ tại 375 và 1440px: trạng thái hiện tại chuyển sang đúng hồ sơ, nội dung workbench cập nhật và không phát hiện tràn ngang. Chưa kiểm tra với screen reader thực, dữ liệu API thật hoặc mọi trạng thái; không coi đây là chứng nhận accessibility toàn diện.
+
+### Sloplint các trang Passport, Launchpad và Creator Studio
+
+- Đã chạy Theme9K commit `d0c87b1ae5a438892e1b674ded4a7c2ef1b2d9aa` với `--scope page --genre playful --render`, lần lượt cho `globals.css`, mã trang tương ứng và `site-header.tsx`. Render local ở tiếng Việt, build dùng font dự phòng: Passport chưa đăng nhập, Launchpad trạng thái rỗng và Creator Studio chưa mở gửi hồ sơ. Không kiểm tra nội dung API thực, Passport đã đăng nhập hay font production.
+- Kết quả: Passport **0 FAIL, 92 REFLEX, 8 WARN**; Launchpad **0 FAIL, 94 REFLEX, 9 WARN**; Creator Studio **0 FAIL, 93 REFLEX, 9 WARN**. Cả ba lệnh đều trả exit code 1; không suy ra tuân thủ đầy đủ từ số FAIL bằng 0. Mỗi báo cáo có 86 REFLEX gate 24b về khoảng cách ngoài thang 4px và 4 gate 38iii trên CSS chung, bao gồm các khai báo có thể đã bị ghi đè. Các mục khác chưa được phân loại hay waiver; lựa chọn `playful` cũng chưa khẳng định phù hợp với hướng editorial của sản phẩm.
+- Đã bổ sung nhãn tiếng Việt cho năm bước thẩm định Creator Studio. Chromium nạp tạm font Red Hat từ nguồn xác nhận nhãn VI/EN và không thấy tràn ngang tại 320, 375, 414, 768, 1024, 1280, 1440, 1920px. Không đại diện mọi trạng thái hoặc font production.
