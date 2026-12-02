@@ -5,12 +5,14 @@
 
 ## 1. Current implementation gap
 
-The repository currently has:
-- The API has no game-session controller/service registered in the application module.
-- The current tracked Supabase migrations and inspected Supabase project schema do not contain `play_sessions` or `game_events`; the schema must be designed and reconciled before runtime endpoints can be implemented safely.
-- The SDK previously reused the bootstrap `launch_ticket` as the Bearer credential for every event request. PR #21 changes the SDK to exchange that ticket once and use a separate in-memory event credential for event requests.
+The repository now contains:
+- Authenticated session creation for a published game/version.
+- Atomic one-time launch-ticket exchange for a separate event credential.
+- Session-scoped event ingestion with strict payload validation, idempotent event IDs, ordered sequence enforcement, and rate limiting.
+- A source-controlled migration for `play_sessions` and `game_events`; it has **not** been applied to Supabase.
+- An SDK client contract that consumes the launch ticket once and keeps the event credential in memory only.
 
-The SDK/backend protocol is now separated: the SDK sends the **single-use launch ticket** only to `POST /game-sessions/{session_id}/exchange`, then sends the returned **event credential** to `POST /game-sessions/{session_id}/events`. The backend endpoints and persistence schema remain unimplemented; do not treat the SDK change as enabling runtime.
+The API endpoints are registered under `/v1/game-sessions`. Production use remains gated on migration reconciliation and exact environment configuration. Session issuance does not resolve a playable artifact URL and therefore does not itself enable iframe launch.
 
 ## 2. Required trust boundaries
 
@@ -104,14 +106,23 @@ Terminal states (`completed`, `abandoned`, `invalidated`) cannot return to `laun
 - Network/5xx retries preserve event ID and sequence; deterministic 4xx failures are not retried.
 - Client timestamps cannot override server receipt time or directly trigger XP/rewards.
 
-## 7. Decisions required before implementation
+## 7. Approved MVP policy and remaining gates
 
-1. **Production game origin supplied by product owner:** `https://games.game9k.com`. This is an exact origin, not a wildcard; additional origins require separate explicit approval and ownership verification.
-2. Launch-ticket and session-event credential TTLs, token format, key management, rotation, and revocation.
-3. Whether a game may have more than one concurrent session per player and version.
-4. Exact completion/abandonment semantics and timeout policy.
-5. Event allowlist, payload schemas, maximum payload size, and rate limits.
-6. Whether the player shell authenticates with OIDC directly or through a server-side session/BFF.
-7. Retention, privacy, and operational access policy for gameplay events and security logs.
+1. **Game origin:** `https://games.game9k.com` is the only currently approved production game origin. Additional origins require separate product approval.
+2. **Launch ticket:** 5-minute TTL; 256-bit random opaque token; SHA-256 digest only in the database; consumed once transactionally.
+3. **Event credential:** 60-minute TTL; separate 256-bit random opaque token; SHA-256 digest only in the database; scoped to one session and the event API.
+4. **Concurrency:** one active session per player. Expired/idle sessions are retired before another session is issued.
+5. **Idle timeout:** 30 minutes since the last accepted event.
+6. **Event limits:** 16 KiB canonical event packet; 30 events per minute per session.
+7. **Player identity:** derived from verified Supabase Auth identity and active `public.users` row; no client-supplied player ID.
+8. **CORS:** configured player-shell origins plus exact approved game origins only.
 
-Until the remaining decisions are approved and the runtime schema is reconciled, do not ship ticket issuance, event ingestion, or reward-granting behavior as production functionality. The API contains an isolated exact-origin parser (`GAME9K_ALLOWED_GAME_ORIGINS`) that fails closed when unset and rejects wildcard, non-HTTPS, path-bearing, credential-bearing, query-bearing, or fragment-bearing entries. The SDK implements the one-time exchange client contract, but the API endpoints, session/event tables, and game launch remain unavailable.
+### Remaining release gates
+
+- Reconcile the four remote migration-ledger entries with the tracked repository history. The runtime migration depends on curation tables; curation, guardian, privacy, and runtime migrations must not be applied until the baseline is reconciled and reviewed.
+- Configure `GAME9K_ALLOWED_GAME_ORIGINS=https://games.game9k.com` and `GAME9K_API_BASE_URL` as the canonical HTTPS API base including `/v1`. No production environment variables have been changed.
+- A trusted artifact resolver / immutable game URL is still missing. `build_ref` remains opaque and is never returned as a URL or executed. Session issuance returns ticket, session, game origin, and API audience only; it does not create an iframe URL or enable actual game launch.
+- Define event retention, privacy, and operational access before collecting production gameplay data.
+- Client events remain evidence only. No XP, badge, reward, wallet, or finance operation is performed by this service.
+
+The source code implements ticket issuance, atomic one-time exchange, event-token validation, idempotent event IDs, strict event schemas, monotonic per-session sequence enforcement, database-backed rate limiting, and terminal session handling. Production use remains disabled until the migration, environment, and artifact gates above are satisfied.
