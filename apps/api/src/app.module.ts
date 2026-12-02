@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AdminCurationController } from './admin-curation.controller.js';
 import { HealthController } from './health.controller.js';
 import { MeController } from './me.controller.js';
 import { OidcAuthGuard } from './security/oidc-auth.guard.js';
@@ -9,7 +10,7 @@ import { RolesAuthorizationService } from './security/roles-authorization.servic
 import { UserProvisioningService } from './users/user-provisioning.service.js';
 
 @Module({
-  controllers: [HealthController, MeController, RoleManagementController],
+  controllers: [HealthController, MeController, RoleManagementController, AdminCurationController],
   providers: [OidcAuthGuard, RolesGuard, RolesAuthorizationService, RoleManagementService, UserProvisioningService],
 })
 export class AppModule {}
