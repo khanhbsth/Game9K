@@ -18,8 +18,24 @@ export function mapSubmission(row: Record<string, unknown>, locale: Locale): Sub
     id: String(row.submission_id), title: String(row.title ?? (locale === 'en' ? 'Untitled game' : 'Game chưa có tên')),
     studio: String(row.studio_name ?? (locale === 'en' ? 'Unverified studio' : 'Studio chưa xác minh')), subject: tags.map(String).join(' · ') || (locale === 'en' ? 'Game submission' : 'Hồ sơ game'),
     age: String((row.audience as Record<string, unknown> | undefined)?.age_band ?? (locale === 'en' ? 'Not specified' : 'Chưa xác định')),
-    status: labels[status] ?? 'Unknown', summary: String(row.summary ?? row.description ?? (locale === 'en' ? 'No summary provided.' : 'Chưa có phần tóm tắt.')),
+    status: Object.hasOwn(labels, status) ? labels[status] : 'Unknown', summary: String(row.summary ?? row.description ?? (locale === 'en' ? 'No summary provided.' : 'Chưa có phần tóm tắt.')),
     objective: goals.map((goal) => typeof goal === 'string' ? goal : JSON.stringify(goal)).join(' · ') || (locale === 'en' ? 'Learning objective not provided.' : 'Chưa có mục tiêu học tập.'),
     scores: [null, null, null, null, null], reviewer,
   };
+}
+
+/** Reject unusable lists instead of enabling actions against missing or duplicate IDs. */
+export function mapSubmissionList(payload: unknown, locale: Locale): Submission[] {
+  if (!payload || typeof payload !== 'object' || !Array.isArray((payload as Record<string, unknown>).items)) {
+    throw new Error('Invalid submissions response.');
+  }
+  const ids = new Set<string>();
+  return ((payload as Record<string, unknown>).items as unknown[]).map((row) => {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) throw new Error('Invalid submissions response.');
+    const data = row as Record<string, unknown>;
+    const id = data.submission_id;
+    if (typeof id !== 'string' || !id.trim() || ids.has(id)) throw new Error('Invalid submissions response.');
+    ids.add(id);
+    return mapSubmission(data, locale);
+  });
 }
