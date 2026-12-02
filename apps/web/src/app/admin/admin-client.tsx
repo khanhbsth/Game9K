@@ -342,7 +342,7 @@ function AdminContent({ locale }: { locale: Locale }) {
               <Stat label="Funding execution" value="LOCKED" note="MVP policy enforced" alert />
             </div>
             <div className="columns">
-              <div className="panel"><PanelTitle title="Priority review tasks" extra="Queue snapshot" /><div className="queue">{items.filter((x) => x.status !== 'Published').map((item) => <QueueRow key={item.id} item={item} demo={!apiConnected} selected={false} onClick={() => { selectItem(item); setView('reviews'); }} />)}</div></div>
+              <div className="panel"><PanelTitle title="Priority review tasks" extra="Queue snapshot" /><div className="queue">{items.filter((x) => x.status !== 'Published').map((item) => <QueueRow key={item.id} item={item} demo={!apiConnected} onClick={() => { selectItem(item); setView('reviews'); }} />)}</div></div>
               <div className="panel"><PanelTitle title="Governance controls" extra="Healthy" /><Control label="Launchpad payment execution" detail="MVP hard lock" value="OFF" /><Control label="Token / investment issuance" detail="No routes or contracts exposed" value="OFF" /><Control label="XP ledger mutation" detail="Append-only DB policy" value="ON" good /><Control label="Reviewer conflict gate" detail="Required before decision" value="ON" good /></div>
             </div>
           </>}
@@ -449,9 +449,9 @@ function PanelTitle({ title, extra }: { title: string; extra: string }) {
   const tr = useAdminText();
   return <div className="panel-title"><h2>{tr(title)}</h2><span>{tr(extra)}</span></div>;
 }
-function QueueRow({ item, demo, selected, onClick }: { item: Submission; demo: boolean; selected: boolean; onClick: () => void }) {
+function QueueRow({ item, demo, selected, onClick }: { item: Submission; demo: boolean; selected?: boolean; onClick: () => void }) {
   const tr = useAdminText();
-  return <button className={selected ? 'queue-row selected' : 'queue-row'} onClick={onClick}><span className="thumb">{item.title.split(' ').map((part) => part[0]).join('').slice(0, 2)}</span><span><span className="queue-name">{item.title}</span><span className="queue-meta">{item.studio} · {demo ? tr(item.subject) : item.subject}<br />{item.id}</span></span><StatusPill status={item.status} /></button>;
+  return <button type="button" className={selected ? 'queue-row selected' : 'queue-row'} aria-current={selected ? 'true' : undefined} onClick={onClick}><span className="thumb" aria-hidden="true">{item.title.split(' ').map((part) => part[0]).join('').slice(0, 2)}</span><span><span className="queue-name">{item.title}</span><span className="queue-meta">{item.studio} · {demo ? tr(item.subject) : item.subject}<br />{item.id}</span></span><StatusPill status={item.status} /></button>;
 }
 function Control({ label, detail, value, good = false }: { label: string; detail: string; value: string; good?: boolean }) {
   const tr = useAdminText();
