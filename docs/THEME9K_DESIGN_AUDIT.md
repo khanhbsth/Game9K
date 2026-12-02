@@ -1,0 +1,27 @@
+# Kiểm tra thiết kế GAME9K so với Theme9K
+
+Ngày: 02/12/2026. Phạm vi: mã nguồn web hiện tại và quy tắc Floor trong `skills/hallmark/SKILL.md` của [Theme9K](https://github.com/khanhlegood2/Theme9K). Đây là kiểm tra thủ công theo mã nguồn, **không phải chứng nhận tuân thủ đầy đủ**; chưa chạy `sloplint --render` của Theme9K trên bản build với font production.
+
+## Kết quả
+
+| Tiêu chí | Nhận xét | Trạng thái |
+|---|---|---|
+| Token màu và font | `globals.css` dùng nhiều custom properties, nhưng có cả giá trị màu/font trực tiếp ngoài khối token; cần kiểm tra toàn bộ CSS và các style inline. | Cần khắc phục |
+| Focus bàn phím | Có quy tắc `:focus-visible` chung và các quy tắc Admin riêng. Chưa chứng minh mọi widget và mọi trạng thái đều hiển thị focus. | Kiểm tra thêm |
+| Reduced motion | Có media query toàn cục và quy tắc Admin. | Có nền tảng; cần kiểm tra các trạng thái |
+| Overflow ngang | Có `overflow-x: clip` cho `html, body`. Điều này không thay thế kiểm tra nội dung bị tràn hoặc bị cắt. | Có nền tảng; cần kiểm tra giao diện |
+| Nội dung trung thực | Các trang Passport, Launchpad, Creator có trạng thái trống; `/admin` vẫn có dữ liệu mẫu và nhãn demo khi không kết nối API. | Cần phân biệt demo và dữ liệu thật rõ ràng |
+| Eyebrow, nhãn viết hoa và metadata nối dấu chấm | Các trang section và đăng nhập còn `.eyebrow`, chuỗi viết hoa và ký tự `·`; Theme9K Floor không cho các mẫu này. | Không đạt |
+| Mũi tên dính vào nhãn | Có trong game detail/play và một số liên kết. | Không đạt |
+| Heading và action trong màn hình đầu | Chưa xác minh tại 1280 × 800 với font production cho từng trang. | Chưa kiểm tra |
+| Responsive 320–1920 | Lần kiểm tra Chromium trước đó dùng font fallback tạm thời, không phải font production. Không thể dùng kết quả đó để kết luận layout cuối cùng hoàn toàn tuân thủ. | Cần kiểm tra lại |
+| Lint Theme9K | Chưa chạy lint render của repository tham chiếu; Next.js app không phải một HTML đơn lẻ. | Chưa kiểm tra |
+| Tài liệu font | `GAME9K_DESIGN_SYSTEM.md` mô tả Alegreya / Be Vietnam Pro, trong khi `layout.tsx` đang tải Red Hat. | Không nhất quán; cần cập nhật tài liệu hoặc thống nhất quyết định |
+
+## Thứ tự đề xuất
+
+1. Hoàn thiện song ngữ trên **toàn bộ** giao diện, gồm menu, đăng nhập, trạng thái lỗi/trống, dữ liệu mẫu Admin và thuộc tính accessibility; lưu lựa chọn, đồng bộ `html lang`, không thay đổi route/API/auth. Không tự dịch dữ liệu do người dùng nhập hoặc API trả về nếu chưa có bản dịch nguồn.
+2. Loại bỏ eyebrow và metadata trang trí, chuẩn hóa nhãn và dấu mũi tên, sau đó rà soát token. Bảo toàn nội dung và các thao tác hiện có.
+3. Build với font production và kiểm tra desktop/mobile ở các độ rộng trong `AGENTS.md`, kiểm tra keyboard, reduced motion, contrast, trạng thái lỗi và dữ liệu thực. Chạy các kiểm tra Theme9K thích hợp và ghi rõ những điểm không thể chạy.
+
+Báo cáo này không thay đổi giao diện hay tuyên bố hệ thống đã đạt đầy đủ Theme9K.
