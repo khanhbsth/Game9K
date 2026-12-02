@@ -70,3 +70,10 @@ Báo cáo này không thay đổi giao diện hay tuyên bố hệ thống đã 
 - Trước sửa: **5 FAIL, 94 REFLEX, 9 WARN**; gate 40 báo viền các trường lọc đạt 2.46:1 so với nền. Đã dùng token màu đậm hơn cho viền input/select và bỏ tagline trang trí trùng lặp ở header danh mục. Sau sửa, cùng lệnh: **1 FAIL, 94 REFLEX, 8 WARN**, exit code 1. Gate 40 không còn báo lỗi; tab qua các trường vẫn có outline 2px.
 - FAIL còn lại là gate 54 ở metadata studio/phiên bản trước tiêu đề thẻ game trong mã nguồn. Đây là thông tin phiên bản và nhà phát hành, không đơn thuần là nhãn trang trí; giữ nguyên để tránh làm mất thông tin. Chưa xem xét đầy đủ REFLEX/WARN, chưa tạo waiver và không khẳng định tuân thủ toàn bộ Theme9K. Các kết quả render chỉ phản ánh trạng thái API không cấu hình; các thẻ game có dữ liệu chưa được render trong lần lint này.
 - Chromium với font Red Hat nạp tạm không phát hiện tràn ngang trong 112 tổ hợp trang, kích thước và ngôn ngữ đã kiểm tra. Đây không phải kiểm chứng font production hoặc mọi trạng thái.
+
+### Kiểm tra sloplint trang đăng nhập
+
+- Đã chạy Theme9K commit `d0c87b1ae5a438892e1b674ded4a7c2ef1b2d9aa` với `--scope page --genre playful --render` cho `globals.css`, `login/page.tsx`, `login/auth-form.tsx`, `site-header.tsx` và `/login` local. Build dùng font dự phòng, trạng thái chưa đăng nhập; không kiểm tra xác thực thật hay font production.
+- Trước sửa: **5 FAIL, 94 REFLEX, 9 WARN**; gate 40 báo viền hai input tương phản 2.46:1. Đã tăng độ tương phản viền input và bỏ tagline trang trí ở header/footer. Sau sửa: **1 FAIL, 94 REFLEX, 9 WARN**, exit code 1. Gate 40 không còn báo lỗi; kiểm tra tab trên login ở 375px vẫn thấy outline 2px trên input.
+- FAIL còn lại là gate 58 báo hero có ba khối chữ trước thao tác. Chưa kết luận và chưa xử lý hoặc waiver; REFLEX/WARN cũng chưa được rà soát hết. Kết quả không chứng minh toàn bộ trang hay ứng dụng tuân thủ Theme9K.
+- Chromium với font Red Hat nạp tạm không phát hiện tràn ngang trong 112 tổ hợp trang/kích thước/ngôn ngữ đã kiểm tra; không đại diện mọi trạng thái, xác thực thật hay font production.
