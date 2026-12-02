@@ -23,3 +23,11 @@ export function resolveWebOrigin(nodeEnv: string | undefined, configuredOrigin: 
   }
   return parsed.origin;
 }
+
+/** Comma-separated exact origins support distinct production and Vercel Preview frontends. */
+export function resolveWebOrigins(nodeEnv: string | undefined, configuredOrigins: string | undefined): string[] {
+  if (!configuredOrigins?.trim()) return [resolveWebOrigin(nodeEnv, configuredOrigins)];
+  const values = configuredOrigins.split(',').map((value) => value.trim());
+  if (values.some((value) => !value)) throw new Error('WEB_ORIGIN contains an empty origin.');
+  return [...new Set(values.map((value) => resolveWebOrigin(nodeEnv, value)))];
+}
