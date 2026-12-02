@@ -187,7 +187,7 @@ const nav: { id: View; label: string; icon: string; group: string }[] = [
   { id: 'safety', label: 'Reports & Safety', icon: '⚑', group: 'CURATION' },
   { id: 'projects', label: 'Projects & Milestones', icon: '◇', group: 'LAUNCHPAD' },
   { id: 'audit', label: 'Audit Log', icon: '≡', group: 'GOVERNANCE' },
-  { id: 'settings', label: 'Settings & Flags', icon: '⚙', group: 'GOVERNANCE' },
+  { id: 'settings', label: 'Settings & Flags', icon: '▣', group: 'GOVERNANCE' },
 ];
 const labels: Record<View, string> = { overview: 'Dashboard', reviews: 'Game Review Queue', publishing: 'Publish Approval', safety: 'Reports & Safety', projects: 'Projects & Milestones', audit: 'Audit Log', settings: 'Settings & Flags' };
 
@@ -396,7 +396,7 @@ function AdminContent({ locale }: { locale: Locale }) {
         .stat small,.stat span,.control small,.panel-title span{font-size:12px}
         .queue-row:hover,.queue-row.selected{border-color:var(--color-accent);background:var(--color-paper-2)}
         .thumb{background:var(--color-paper-3);color:var(--color-ink);border-radius:3px}
-        .toolbar input,.toolbar select,.rubric select{background:var(--color-paper-hi);color:var(--color-ink);border-radius:3px}
+        .toolbar input,.toolbar select,.rubric select{background:var(--color-paper-hi);color:var(--color-ink);border-color:var(--color-muted);border-radius:3px}
         .notice{background:var(--color-paper-2);color:var(--color-ink-2);border-color:var(--color-rule)}
         .toast{background:var(--color-ink);color:var(--color-paper-hi);border-radius:3px;box-shadow:var(--shadow-sheet)}
         .pill{border-radius:3px;background:var(--color-paper-2);color:var(--color-muted)}
