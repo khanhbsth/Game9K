@@ -80,7 +80,6 @@ export default async function GamesPage({
   return (
     <main className="shell">
       <SiteHeader active="discover">
-        <span className="tag">KNOW · KINSHIP · CREATE</span>
         <Link className="login-cta" href="/login">{locale === "en" ? "Sign in" : "Đăng nhập"}</Link>
       </SiteHeader>
       <section className="catalog-hero">
