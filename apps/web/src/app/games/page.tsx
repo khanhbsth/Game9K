@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { SiteHeader } from '@/components/site-header';
 
 export const metadata: Metadata = {
   title: 'Khám phá game | GAME9K',
@@ -71,10 +72,10 @@ export default async function GamesPage({
 
   return (
     <main className="shell">
-      <header>
-        <Link className="brand" href="/">GAME9K</Link>
-        <div className="actions"><span className="tag">KNOW · KINSHIP · CREATE</span><Link className="login-cta" href="/login">Đăng nhập</Link></div>
-      </header>
+      <SiteHeader active="discover">
+        <span className="tag">KNOW · KINSHIP · CREATE</span>
+        <Link className="login-cta" href="/login">Đăng nhập</Link>
+      </SiteHeader>
       <section className="catalog-hero">
         
         <h1>Những trò chơi đáng để khám phá.</h1>

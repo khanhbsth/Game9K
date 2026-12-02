@@ -7,10 +7,16 @@ This repository contains the current product specifications, technical blueprint
 ## Repository map
 
 - `docs/` — Product, technical, UI screen, sprint, backlog, MVP build plan and source review documents.
-- `prototype/` — Interactive Admin CMS HTML and its JavaScript source.
+- `prototype/` — Product prototype (`index.html`), interactive Admin CMS HTML and its JavaScript source.
 - `reference/` — Baseline OpenAPI, SQL schema and reference DOCX documents.
 - `migrations/` — PostgreSQL schema and additive integrity hardening migrations.
 - `sdk/` — TypeScript browser Game SDK and integration example.
+
+## Prototype preview
+
+The prototypes are published to GitHub Pages from `main` by [`.github/workflows/static.yml`](.github/workflows/static.yml): <https://khanhbsth.github.io/Game9K/>.
+
+Only the contents of `prototype/` are published. The site root opens the product prototype (`prototype/index.html`); the Admin CMS prototype opens from its Admin menu. Both run on local mock data in the browser and are not deployed production services.
 
 ## Start here
 

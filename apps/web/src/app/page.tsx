@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { SiteHeader } from '@/components/site-header';
 
 const pillars = [
   { code: 'K1', title: 'Khám phá tri thức', detail: 'Game giáo dục được tuyển chọn theo độ tuổi, chủ đề và mục tiêu học tập.' },
@@ -9,14 +10,11 @@ const pillars = [
 export default function Home() {
   return (
     <main className="shell home-shell">
-      <header>
-        <Link className="brand" href="/">GAME9K</Link>
-        <div className="actions">
-          <span className="tag">Know · Kinship · Create</span>
-          <Link className="login-cta" href="/games">Khám phá game</Link>
-          <Link className="primary" href="/login">Tham gia GAME9K</Link>
-        </div>
-      </header>
+      <SiteHeader>
+        <span className="tag">Know · Kinship · Create</span>
+        <Link className="login-cta" href="/games">Khám phá game</Link>
+        <Link className="primary" href="/login">Tham gia GAME9K</Link>
+      </SiteHeader>
 
       <section className="hero">
         <div className="hero-copy">
