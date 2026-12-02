@@ -140,14 +140,14 @@ export class GameSessionsService {
       client = await this.pool().connect();
       await client.query('BEGIN');
       const result = await client.query(
-        `SELECT session_id, status, game_origin, event_token_hash, event_token_expires_at,
+        `SELECT session_id, status, game_origin, api_audience, event_token_hash, event_token_expires_at,
                 last_event_sequence, last_activity_at
            FROM public.play_sessions WHERE session_id = $1::uuid FOR UPDATE`,
         [sessionId],
       );
       const session = result.rows[0];
       if (!session || session.event_token_hash !== hashSecret(token) ||
-          new Date(session.event_token_expires_at).getTime() <= Date.now() || session.game_origin !== origin) {
+          new Date(session.event_token_expires_at).getTime() <= Date.now() || session.game_origin !== origin ||\n          session.api_audience !== new URL(this.apiBaseUrl()).origin) {
         throw new UnauthorizedException('Session event credential is invalid, expired, or not valid for this origin.');
       }
       const duplicate = await client.query(
