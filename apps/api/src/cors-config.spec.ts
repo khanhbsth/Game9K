@@ -1,4 +1,4 @@
-import { resolveWebOrigin } from './cors-config.js';
+import { resolveWebOrigin, resolveWebOrigins } from './cors-config.js';
 
 describe('resolveWebOrigin', () => {
   it('defaults to localhost outside production', () => {
@@ -32,5 +32,16 @@ describe('resolveWebOrigin', () => {
     ]) {
       expect(() => resolveWebOrigin('production', value)).toThrow(/only an origin/);
     }
+  });
+});
+
+describe('resolveWebOrigins', () => {
+  it('parses multiple exact origins and deduplicates them', () => {
+    expect(resolveWebOrigins('production', 'https://game9k.example, https://preview.game9k.example,https://game9k.example'))
+      .toEqual(['https://game9k.example', 'https://preview.game9k.example']);
+  });
+
+  it('rejects an empty item in the allowlist', () => {
+    expect(() => resolveWebOrigins('production', 'https://game9k.example,')).toThrow(/empty origin/);
   });
 });
