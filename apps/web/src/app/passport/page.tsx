@@ -1,3 +1,4 @@
+import { getLocale } from '@/lib/i18n/server';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SiteHeader } from '@/components/site-header';
@@ -43,37 +44,38 @@ async function loadAccount(): Promise<AccountState> {
 }
 
 export default async function PassportPage() {
+  const locale = await getLocale();
   const account = await loadAccount();
   return (
     <main className="shell">
       <SiteHeader active="passport">
-        <Link className="login-cta" href="/login">{account.signedIn ? 'Tài khoản' : 'Đăng nhập'}</Link>
+        <Link className="login-cta" href="/login">{account.signedIn ? (locale === "en" ? "Account" : "Tài khoản") : (locale === "en" ? "Sign in" : "Đăng nhập")}</Link>
       </SiteHeader>
       <section className="catalog-hero">
         <p className="eyebrow">K2 · KINSHIP</p>
-        <h1>Passport của bạn.</h1>
-        <p className="intro">Passport ghi nhận tiến độ học tập, thành tựu và chuỗi ngày học của bạn trên GAME9K.</p>
+        <h1>{locale === "en" ? "Your passport." : "Passport của bạn."}</h1>
+        <p className="intro">{locale === "en" ? "Passport records your learning progress, achievements and learning streak on GAME9K." : "Passport ghi nhận tiến độ học tập, thành tựu và chuỗi ngày học của bạn trên GAME9K."}</p>
       </section>
       {account.signedIn ? (
         <section className="page-panel">
-          <h2>{account.displayName ? `Xin chào, ${account.displayName}` : 'Tài khoản của bạn'}</h2>
+          <h2>{account.displayName ? `${locale === "en" ? "Hello" : "Xin chào"}, ${account.displayName}` : (locale === "en" ? "Your account" : "Tài khoản của bạn")}</h2>
           {account.unavailable ? (
-            <p>GAME9K chưa tải được thông tin tài khoản lúc này. Vui lòng thử lại sau.</p>
+            <p>{locale === "en" ? "GAME9K could not load your account information. Please try again later." : "GAME9K chưa tải được thông tin tài khoản lúc này. Vui lòng thử lại sau."}</p>
           ) : (
             <>
-              <p>Chưa có dữ liệu tiến độ. XP, cấp độ, chuỗi ngày học và huy hiệu sẽ hiển thị tại đây khi có bản ghi đã được xác thực.</p>
-              <p>XP là điểm trải nghiệm nội bộ, không phải tiền hoặc tài sản đầu tư.</p>
+              <p>{locale === "en" ? "No progress data is available. XP, levels, learning streaks and badges will appear here when verified records are available." : "Chưa có dữ liệu tiến độ. XP, cấp độ, chuỗi ngày học và huy hiệu sẽ hiển thị tại đây khi có bản ghi đã được xác thực."}</p>
+              <p>{locale === "en" ? "XP is an internal experience score, not money or an investment asset." : "XP là điểm trải nghiệm nội bộ, không phải tiền hoặc tài sản đầu tư."}</p>
             </>
           )}
         </section>
       ) : (
         <section className="page-panel">
-          <h2>Đăng nhập để xem Passport</h2>
-          <p>Passport gắn với tài khoản GAME9K của bạn. Đăng nhập để xem tiến độ và thành tựu của mình.</p>
-          <Link className="primary" href="/login">Đăng nhập</Link>
+          <h2>{locale === "en" ? "Sign in to view Passport" : "Đăng nhập để xem Passport"}</h2>
+          <p>{locale === "en" ? "Passport is linked to your GAME9K account. Sign in to view your progress and achievements." : "Passport gắn với tài khoản GAME9K của bạn. Đăng nhập để xem tiến độ và thành tựu của mình."}</p>
+          <Link className="primary" href="/login">{locale === "en" ? "Sign in" : "Đăng nhập"}</Link>
         </section>
       )}
-      <footer><span>GAME9K · Passport</span><Link href="/games">Khám phá game</Link></footer>
+      <footer><span>GAME9K · Passport</span><Link href="/games">{locale === "en" ? "Explore games" : "Khám phá game"}</Link></footer>
     </main>
   );
 }

@@ -1,3 +1,4 @@
+import { getLocale } from '@/lib/i18n/server';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SiteHeader } from '@/components/site-header';
@@ -34,6 +35,7 @@ export default async function GamesPage({
 }: {
   searchParams: Promise<{ q?: string | string[]; subject?: string | string[]; page?: string | string[]; sort?: string | string[] }>;
 }) {
+  const locale = await getLocale();
   const params = await searchParams;
   const q = typeof params.q === 'string' ? params.q.slice(0, 120) : '';
   const subject = typeof params.subject === 'string' ? params.subject.slice(0, 48) : '';
@@ -74,26 +76,26 @@ export default async function GamesPage({
     <main className="shell">
       <SiteHeader active="discover">
         <span className="tag">KNOW · KINSHIP · CREATE</span>
-        <Link className="login-cta" href="/login">Đăng nhập</Link>
+        <Link className="login-cta" href="/login">{locale === "en" ? "Sign in" : "Đăng nhập"}</Link>
       </SiteHeader>
       <section className="catalog-hero">
         
-        <h1>Những trò chơi đáng để khám phá.</h1>
-        <p className="intro">Mỗi trò chơi trong danh mục đều đã qua thẩm định và được xuất bản bởi GAME9K.</p>
+        <h1>{locale === "en" ? "Games worth discovering." : "Những trò chơi đáng để khám phá."}</h1>
+        <p className="intro">{locale === "en" ? "Each game in the catalogue has been reviewed and published by GAME9K." : "Mỗi trò chơi trong danh mục đều đã qua thẩm định và được xuất bản bởi GAME9K."}</p>
       </section>
       <form className="catalog-filters" action="/games">
-        <label>Tìm game<input name="q" type="search" maxLength={120} placeholder="Tên game hoặc từ khóa…" defaultValue={q}/></label>
-        <label>Môn học / chủ đề<select name="subject" defaultValue={subject}><option value="">Tất cả chủ đề</option>{subjects.map((facet) => <option key={facet.subject} value={facet.subject}>{facet.subject} ({facet.game_count})</option>)}</select></label>
-        <label>Sắp xếp<select name="sort" defaultValue={sort}><option value="newest">Mới xuất bản</option><option value="title_asc">Tên game A–Z</option></select></label>
-        <button className="primary" type="submit">Tìm kiếm</button>
+        <label>{locale === "en" ? "Find games" : "Tìm game"}<input name="q" type="search" maxLength={120} placeholder={locale === "en" ? "Game title or keywords…" : "Tên game hoặc từ khóa…"} defaultValue={q}/></label>
+        <label>{locale === "en" ? "Subject / topic" : "Môn học / chủ đề"}<select name="subject" defaultValue={subject}><option value="">{locale === "en" ? "All subjects" : "Tất cả chủ đề"}</option>{subjects.map((facet) => <option key={facet.subject} value={facet.subject}>{facet.subject} ({facet.game_count})</option>)}</select></label>
+        <label>{locale === "en" ? "Sort by" : "Sắp xếp"}<select name="sort" defaultValue={sort}><option value="newest">{locale === "en" ? "Recently published" : "Mới xuất bản"}</option><option value="title_asc">{locale === "en" ? "Game title A–Z" : "Tên game A–Z"}</option></select></label>
+        <button className="primary" type="submit">{locale === "en" ? "Search" : "Tìm kiếm"}</button>
       </form>
       {unavailable ? (
-        <section className="catalog-empty"><h2>Danh mục tạm thời chưa khả dụng</h2><p>GAME9K chưa kết nối được Catalog API. Vui lòng thử lại sau.</p></section>
+        <section className="catalog-empty"><h2>{locale === "en" ? "Catalogue temporarily unavailable" : "Danh mục tạm thời chưa khả dụng"}</h2><p>{locale === "en" ? "GAME9K cannot connect to the catalogue API. Please try again later." : "GAME9K chưa kết nối được Catalog API. Vui lòng thử lại sau."}</p></section>
       ) : data && data.items.length === 0 ? (
-        <section className="catalog-empty"><h2>Chưa có game phù hợp</h2><p>Danh mục chỉ hiển thị game đã được duyệt và xuất bản.</p></section>
+        <section className="catalog-empty"><h2>{locale === "en" ? "No matching games" : "Chưa có game phù hợp"}</h2><p>{locale === "en" ? "The catalogue only shows approved and published games." : "Danh mục chỉ hiển thị game đã được duyệt và xuất bản."}</p></section>
       ) : (
         <>
-          <p className="catalog-count">{data?.pagination.total ?? 0} game đã xuất bản</p>
+          <p className="catalog-count">{data?.pagination.total ?? 0} {locale === "en" ? "published games" : "game đã xuất bản"}</p>
           <section className="catalog-grid">
             {data?.items.map((game) => (
               <article className="game-card" key={game.game_id}>
@@ -101,20 +103,20 @@ export default async function GamesPage({
                 <h2><Link href={`/games/${game.game_id}`}>{game.title}</Link></h2>
                 <p>{game.summary || 'Game giáo dục đã được GAME9K tuyển chọn.'}</p>
                 <div className="game-tags">{values(game.subject_tags).map((tag) => <span key={tag}>{tag}</span>)}</div>
-                <Link className="game-card-link" href={`/games/${game.game_id}`}>Xem chi tiết ↗</Link>
+                <Link className="game-card-link" href={`/games/${game.game_id}`}>{locale === "en" ? "View details" : "Xem chi tiết ↗"}</Link>
               </article>
             ))}
           </section>
           {data && data.pagination.total_pages > 1 && (
             <nav className="catalog-pagination" aria-label="Phân trang">
-              {page > 1 && <Link href={`/games?${new URLSearchParams({ ...(q ? {q} : {}), ...(subject ? {subject} : {}), sort, page: String(page - 1) })}`}>← Trang trước</Link>}
-              <span>Trang {data.pagination.page} / {data.pagination.total_pages}</span>
-              {page < data.pagination.total_pages && <Link href={`/games?${new URLSearchParams({ ...(q ? {q} : {}), ...(subject ? {subject} : {}), sort, page: String(page + 1) })}`}>Trang sau →</Link>}
+              {page > 1 && <Link href={`/games?${new URLSearchParams({ ...(q ? {q} : {}), ...(subject ? {subject} : {}), sort, page: String(page - 1) })}`}>{locale === "en" ? "Previous page" : "← Trang trước"}</Link>}
+              <span>{locale === "en" ? "Page" : "Trang"} {data.pagination.page} / {data.pagination.total_pages}</span>
+              {page < data.pagination.total_pages && <Link href={`/games?${new URLSearchParams({ ...(q ? {q} : {}), ...(subject ? {subject} : {}), sort, page: String(page + 1) })}`}>{locale === "en" ? "Next page" : "Trang sau →"}</Link>}
             </nav>
           )}
         </>
       )}
-      <footer><span>GAME9K · Game đã qua thẩm định</span><Link href="/">Trang chủ</Link></footer>
+      <footer><span>{locale === "en" ? "GAME9K · Reviewed games" : "GAME9K · Game đã qua thẩm định"}</span><Link href="/">{locale === "en" ? "Home" : "Trang chủ"}</Link></footer>
     </main>
   );
 }

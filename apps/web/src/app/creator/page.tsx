@@ -1,3 +1,4 @@
+import { getLocale } from '@/lib/i18n/server';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SiteHeader } from '@/components/site-header';
@@ -15,32 +16,35 @@ const pipeline = [
   { code: '05', title: 'Published', detail: 'Đưa game vào danh mục và theo dõi chất lượng định kỳ.' },
 ];
 
-export default function CreatorPage() {
+const pipelineEnglish: Record<string, string> = { "01": "The creator provides the game, build, learning goals and content rights.", "02": "Check the submission, age group, ownership and content.", "03": "Assess educational value, safety, experience and technical quality.", "04": "Approve or request changes with a checklist.", "05": "Publish the game in the catalogue and monitor its quality regularly." };
+
+export default async function CreatorPage() {
+  const locale = await getLocale();
   return (
     <main className="shell">
       <SiteHeader active="creator">
-        <Link className="login-cta" href="/login">Đăng nhập</Link>
+        <Link className="login-cta" href="/login">{locale === "en" ? "Sign in" : "Đăng nhập"}</Link>
       </SiteHeader>
       <section className="catalog-hero">
         <p className="eyebrow">K3 · CREATE</p>
         <h1>Creator Studio.</h1>
-        <p className="intro">Gửi game để thẩm định, theo dõi phản hồi và quản lý phiên bản trong một quy trình minh bạch.</p>
+        <p className="intro">{locale === "en" ? "Submit games for review, track feedback and manage versions in a transparent process." : "Gửi game để thẩm định, theo dõi phản hồi và quản lý phiên bản trong một quy trình minh bạch."}</p>
       </section>
       <section className="page-panel">
-        <h2>Chưa có hồ sơ nào</h2>
-        <p>Biểu mẫu gửi game chưa mở trên web. Khi mở, hồ sơ và trạng thái thẩm định của bạn sẽ hiển thị tại đây.</p>
+        <h2>{locale === "en" ? "No submissions yet" : "Chưa có hồ sơ nào"}</h2>
+        <p>{locale === "en" ? "Game submission is not yet available on the web. When it opens, your submissions and review status will appear here." : "Biểu mẫu gửi game chưa mở trên web. Khi mở, hồ sơ và trạng thái thẩm định của bạn sẽ hiển thị tại đây."}</p>
       </section>
       <section className="index-list">
-        <h2 className="index-heading">Quy trình thẩm định</h2>
+        <h2 className="index-heading">{locale === "en" ? "Review process" : "Quy trình thẩm định"}</h2>
         {pipeline.map((step) => (
           <div className="index-row" key={step.code}>
             <span className="index-code">{step.code}</span>
             <strong>{step.title}</strong>
-            <span>{step.detail}</span>
+            <span>{locale === "en" ? pipelineEnglish[step.code] : step.detail}</span>
           </div>
         ))}
       </section>
-      <p className="page-note">Người gửi game không thể tự duyệt hoặc tự xuất bản hồ sơ của mình. Duyệt và xuất bản là hai bước tách biệt, do người khác thực hiện.</p>
+      <p className="page-note">{locale === "en" ? "Submitters cannot approve or publish their own submissions. Approval and publication are separate steps performed by someone else." : "Người gửi game không thể tự duyệt hoặc tự xuất bản hồ sơ của mình. Duyệt và xuất bản là hai bước tách biệt, do người khác thực hiện."}</p>
       <footer><span>GAME9K · Creator Studio</span><Link href="/launchpad">Launchpad</Link></footer>
     </main>
   );

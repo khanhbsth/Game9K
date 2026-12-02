@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { getLocale } from '@/lib/i18n/server';
+import { LanguageSwitch } from './language-switch';
 
 export type SiteSection = 'discover' | 'passport' | 'launchpad' | 'creator' | 'admin';
 
@@ -23,18 +25,19 @@ const links: { id: SiteSection; href: string }[] = [
  * Shared site header: brand, primary navigation and the page's own actions.
  * `active` marks the current section for assistive technology and styling.
  */
-export function SiteHeader({ active, children }: { active?: SiteSection; children?: ReactNode }) {
+export async function SiteHeader({ active, children }: { active?: SiteSection; children?: ReactNode }) {
+  const locale = await getLocale();
   return (
     <header className="site-header">
       <Link className="brand" href="/">GAME9K</Link>
-      <nav className="site-nav" aria-label="Điều hướng chính">
+      <nav className="site-nav" aria-label={locale === 'en' ? 'Main navigation' : 'Điều hướng chính'}>
         {links.map((link) => (
           <Link key={link.id} href={link.href} aria-current={link.id === active ? 'page' : undefined}>
-            {labels[link.id]}
+            {locale === 'en' && link.id === 'discover' ? 'Discover' : labels[link.id]}
           </Link>
         ))}
       </nav>
-      {children ? <div className="site-actions">{children}</div> : null}
+      <div className="site-actions">{children}<LanguageSwitch locale={locale} /></div>
     </header>
   );
 }
