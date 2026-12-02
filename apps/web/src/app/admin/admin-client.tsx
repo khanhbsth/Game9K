@@ -10,6 +10,14 @@ import { createContext, useContext } from 'react';
 const adminVi: Record<string, string> = {
   "STAGING ENVIRONMENT": "MÔI TRƯỜNG THỬ NGHIỆM",
   "Project: Brain Quest": "Dự án: Brain Quest",
+  "Science · Biology": "Khoa học · Sinh học",
+  "Technology · Coding": "Công nghệ · Lập trình",
+  "Financial literacy": "Kiến thức tài chính",
+  "Game chat: Team Mission": "Trò chuyện trong game: Team Mission",
+  "Game asset: Brain Quest": "Tài nguyên game: Brain Quest",
+  "Creator update": "Cập nhật của nhà sáng tạo",
+  "Success": "Thành công",
+  "Blocked": "Đã chặn",
   "Milestone accepted in demo. No disbursement.": "Đã chấp nhận cột mốc trong demo. Không giải ngân.",
   "Changes requested in demo.": "Đã yêu cầu chỉnh sửa trong demo.",
   "Dashboard": "Tổng quan",
@@ -329,7 +337,7 @@ function AdminContent({ locale }: { locale: Locale }) {
               <Stat label="Funding execution" value="LOCKED" note="MVP policy enforced" alert />
             </div>
             <div className="columns">
-              <div className="panel"><PanelTitle title="Priority review tasks" extra="Queue snapshot" /><div className="queue">{items.filter((x) => x.status !== 'Published').map((item) => <QueueRow key={item.id} item={item} selected={false} onClick={() => { selectItem(item); setView('reviews'); }} />)}</div></div>
+              <div className="panel"><PanelTitle title="Priority review tasks" extra="Queue snapshot" /><div className="queue">{items.filter((x) => x.status !== 'Published').map((item) => <QueueRow key={item.id} item={item} demo={!apiConnected} selected={false} onClick={() => { selectItem(item); setView('reviews'); }} />)}</div></div>
               <div className="panel"><PanelTitle title="Governance controls" extra="Healthy" /><Control label="Launchpad payment execution" detail="MVP hard lock" value="OFF" /><Control label="Token / investment issuance" detail="No routes or contracts exposed" value="OFF" /><Control label="XP ledger mutation" detail="Append-only DB policy" value="ON" good /><Control label="Reviewer conflict gate" detail="Required before decision" value="ON" good /></div>
             </div>
           </>}
@@ -338,10 +346,10 @@ function AdminContent({ locale }: { locale: Locale }) {
             <div className="page-heading"><div><h1>{tr("Game Review Queue")}</h1><p className="subheading">{tr("Đánh giá chất lượng giáo dục, trải nghiệm, quyền IP và an toàn trước khi xuất bản.")}</p></div><StatusPill status="Reviewer workspace" /></div>
             <div className="columns review-columns">
               <div className="panel"><div className="toolbar"><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("Search game or studio…")} aria-label={tr("Search submissions")} /><select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={tr("Filter status")}><option value="all">{tr("All statuses")}</option><option value="In Review">{tr("In Review")}</option><option value="Changes Requested">{tr("Changes Requested")}</option><option value="Approved">{tr("Approved")}</option><option value="Published">{tr("Published")}</option></select></div>
-                <div className="queue">{filtered.map((item) => <QueueRow key={item.id} item={item} selected={item.id === selected} onClick={() => selectItem(item)} />)}{filtered.length === 0 && <p className="empty">{tr("No submissions match this filter.")}</p>}</div>
+                <div className="queue">{filtered.map((item) => <QueueRow key={item.id} item={item} demo={!apiConnected} selected={item.id === selected} onClick={() => selectItem(item)} />)}{filtered.length === 0 && <p className="empty">{tr("No submissions match this filter.")}</p>}</div>
               </div>
               <div className="panel workbench">
-                {active ? <><div className="workbench-title"><div><h2>{active.title}</h2><p className="muted">{active.id}</p><p className="muted">{active.studio} · {active.age} · {active.subject}</p></div><StatusPill status={active.status} /></div>
+                {active ? <><div className="workbench-title"><div><h2>{active.title}</h2><p className="muted">{active.id}</p><p className="muted">{active.studio} · {active.age} · {apiConnected ? active.subject : tr(active.subject)}</p></div><StatusPill status={active.status} /></div>
                   <p className="summary">{apiConnected ? active.summary : tr(active.summary)}</p><div className="objective"><small>{tr("LEARNING OBJECTIVE")}</small><strong>{apiConnected ? active.objective : tr(active.objective)}</strong></div>
                   <div className="section-heading"><h3>{tr("Education & UX rubric")}</h3><small>{tr("Score 1–5")}</small></div>
                   <div className="rubric">{rubric.map((criterion, index) => <label key={criterion}>{tr(criterion)}<select value={scores[index]} onChange={(e) => setScores((old) => old.map((score, i) => i === index ? Number(e.target.value) : score))}>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} / 5</option>)}</select></label>)}</div>
@@ -358,7 +366,7 @@ function AdminContent({ locale }: { locale: Locale }) {
 
           {view === 'publishing' && <><PageTitle eyebrow="CURATION / SECOND-LEVEL CONTROL" title="Publish Approval" subtitle="Chỉ approver độc lập mới được đưa phiên bản đã duyệt vào catalog. Reviewer và creator không thể tự publish." /><div className="panel"><div className="notice">{tr("MVP demo: production cần kiểm tra user ID, role và scope ở backend; không cho phép self-approval.")}</div><Table headers={['Submission', 'Studio', 'Reviewer', 'Review status', 'Publish action']}>{items.filter((x) => x.status === 'Approved').map((item) => <tr key={item.id}><td><b>{item.title}</b><small>{item.id}</small></td><td>{item.studio}</td><td>{item.reviewer ?? 'reviewer.demo'}</td><td><StatusPill status={item.status} /></td><td><button className="button success small-button" onClick={() => publish(item)}>{tr("Publish version")}</button></td></tr>)}</Table>{items.every((x) => x.status !== 'Approved') && <p className="empty">{tr("No approved submissions waiting for publication.")}</p>}</div></>}
 
-          {view === 'safety' && <><PageTitle eyebrow="TRUST & SAFETY" title="Reports & Safety" subtitle="Tiếp nhận, phân loại, xử lý và lưu vết các báo cáo." /><div className="panel"><Table headers={['Report', 'Target', 'Severity', 'Status', 'Action']}>{[['R-2048', 'Game chat: Team Mission', 'High', 'Open'], ['R-2046', 'Game asset: Brain Quest', 'Normal', 'Assigned'], ['R-2041', 'Creator update', 'Normal', 'Open']].map(([id, target, severity, status]) => <tr key={id}><td>#{id}</td><td>{target}</td><td><StatusPill status={severity} /></td><td>{tr(status)}</td><td><button className="button secondary small-button" onClick={() => notify('Đã mở hồ sơ báo cáo mẫu.')}>{tr("Review")}</button></td></tr>)}</Table></div></>}
+          {view === 'safety' && <><PageTitle eyebrow="TRUST & SAFETY" title="Reports & Safety" subtitle="Tiếp nhận, phân loại, xử lý và lưu vết các báo cáo." /><div className="panel"><Table headers={['Report', 'Target', 'Severity', 'Status', 'Action']}>{[['R-2048', 'Game chat: Team Mission', 'High', 'Open'], ['R-2046', 'Game asset: Brain Quest', 'Normal', 'Assigned'], ['R-2041', 'Creator update', 'Normal', 'Open']].map(([id, target, severity, status]) => <tr key={id}><td>#{id}</td><td>{tr(target)}</td><td><StatusPill status={severity} /></td><td>{tr(status)}</td><td><button className="button secondary small-button" onClick={() => notify('Đã mở hồ sơ báo cáo mẫu.')}>{tr("Review")}</button></td></tr>)}</Table></div></>}
 
           {view === 'projects' && <><div className="page-heading"><div><h1>{tr("Projects & Milestones")}</h1><p className="subheading">{tr("Xác minh bằng chứng theo version. Public showcase không có nghĩa là đã huy động vốn.")}</p></div><StatusPill status="Financial execution locked" /></div><div className="columns"><div className="panel"><PanelTitle title="Project: Brain Quest" extra="Public showcase" /><p className="muted">BrightPath Games · {locale === "en" ? "Current version" : "Phiên bản hiện tại"}: 0.5 Alpha</p><div className="milestone"><div className="milestone-top"><b>{locale === "en" ? "Milestone 02 · Learning loop alpha" : "Cột mốc 02 · Vòng lặp học tập alpha"}</b><StatusPill status={milestone} /></div><p>{locale === "en" ? "Acceptance: 3 learning objectives, progress save/load, educator test evidence." : "Tiêu chí: 3 mục tiêu học tập, lưu và tải tiến độ, bằng chứng thử nghiệm của nhà giáo dục."}</p><div className="progress"><span /></div><small>{locale === "en" ? "Evidence" : "Bằng chứng"}: alpha-build-0.5.zip · educator-test-summary.pdf</small><div className="decision-actions"><button className="button success" onClick={() => { setMilestone('Accepted'); record('milestone.accepted', 'milestone:M-02'); notify('Milestone accepted in demo. No disbursement.'); }}>{tr("Accept evidence")}</button><button className="button secondary" onClick={() => { setMilestone('Changes Requested'); record('milestone.changes_requested', 'milestone:M-02'); notify('Changes requested in demo.'); }}>{tr("Request changes")}</button></div></div><div className="notice">{tr("Milestone verification does not trigger payment or automatic disbursement.")}</div></div><div className="panel"><PanelTitle title="Version timeline" extra="Version-linked" />{[['v0.1 Prototype', 'Verified'], ['v0.5 Alpha', milestone], ['v0.9 Beta', 'Planned'], ['v1.0 Launch', 'Planned']].map(([version, state]) => <div className="timeline" key={version}><b>{version}</b><StatusPill status={state} /><small>{tr("Evidence and acceptance criteria linked to this version.")}</small></div>)}</div></div></>}
 
@@ -436,8 +444,9 @@ function PanelTitle({ title, extra }: { title: string; extra: string }) {
   const tr = useAdminText();
   return <div className="panel-title"><h2>{tr(title)}</h2><span>{tr(extra)}</span></div>;
 }
-function QueueRow({ item, selected, onClick }: { item: Submission; selected: boolean; onClick: () => void }) {
-  return <button className={selected ? 'queue-row selected' : 'queue-row'} onClick={onClick}><span className="thumb">{item.title.split(' ').map((part) => part[0]).join('').slice(0, 2)}</span><span><span className="queue-name">{item.title}</span><span className="queue-meta">{item.studio} · {item.subject}<br />{item.id}</span></span><StatusPill status={item.status} /></button>;
+function QueueRow({ item, demo, selected, onClick }: { item: Submission; demo: boolean; selected: boolean; onClick: () => void }) {
+  const tr = useAdminText();
+  return <button className={selected ? 'queue-row selected' : 'queue-row'} onClick={onClick}><span className="thumb">{item.title.split(' ').map((part) => part[0]).join('').slice(0, 2)}</span><span><span className="queue-name">{item.title}</span><span className="queue-meta">{item.studio} · {demo ? tr(item.subject) : item.subject}<br />{item.id}</span></span><StatusPill status={item.status} /></button>;
 }
 function Control({ label, detail, value, good = false }: { label: string; detail: string; value: string; good?: boolean }) {
   const tr = useAdminText();
