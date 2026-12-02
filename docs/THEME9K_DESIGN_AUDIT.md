@@ -32,3 +32,5 @@ Báo cáo này không thay đổi giao diện hay tuyên bố hệ thống đã 
 - Đã bỏ mũi tên dính vào nhãn trong các liên kết catalog, game detail và play. Các liên kết và điểm đến được giữ nguyên.
 - Đây mới là một phần khắc phục trên các trang công khai. Admin, metadata nối bằng dấu chấm, token, contrast và các kiểm tra render theo Theme9K vẫn cần rà soát; không tuyên bố tuân thủ toàn bộ.
 - Bản build local được kiểm tra bằng font dự phòng do sandbox không truy cập được Google Fonts; cần kiểm tra lại với font production trước khi kết luận về bố cục.
+- Admin: bổ sung menu thu gọn có thể mở bằng bàn phím trên điện thoại thay cho việc ẩn toàn bộ điều hướng; loại bỏ chấm trạng thái trang trí và chỉnh màu chữ thông tin môi trường để dễ đọc trên nền sáng. Các thay đổi này chưa thay thế kiểm tra contrast toàn diện.
+- Kiểm tra Chromium với font dự phòng cho menu Admin ở cả hai ngôn ngữ tại 320, 375, 414, 768, 1024, 1280, 1440, 1920 px: có thể mở menu bằng Enter, chọn mục và không thấy tràn ngang ở các trường hợp kiểm tra. Cần kiểm tra lại với font production và các trạng thái dữ liệu thực.
