@@ -3,22 +3,16 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { SiteHeader } from '@/components/site-header';
 
-type Game = { game_id: string; title: string; summary: string | null; studio_name: string; version_no: string };
+import { loadGame } from '../game-data';
+import { ServiceUnavailable } from '../service-unavailable';
 
 export default async function GamePlayPage({ params }: { params: Promise<{ gameId: string }> }) {
   const locale = await getLocale();
   const { gameId } = await params;
-  const apiBase = process.env.NEXT_PUBLIC_GAME9K_API_URL?.replace(/\/$/, '');
-  if (!apiBase || !/^[0-9a-f-]{36}$/i.test(gameId)) notFound();
-
-  const response = await fetch(`${apiBase}/v1/catalog/games/${gameId}`, {
-    cache: 'no-store',
-    signal: AbortSignal.timeout(5000),
-  });
-  if (response.status === 404) notFound();
-  if (!response.ok) throw new Error('Game service is temporarily unavailable.');
-  const payload = await response.json() as { game: Game };
-  const game = payload.game;
+  const result = await loadGame(gameId);
+  if (result.status === 'not-found') notFound();
+  if (result.status === 'unavailable') return <ServiceUnavailable locale={locale} />;
+  const game = result.game;
 
   return (
     <main className="shell">

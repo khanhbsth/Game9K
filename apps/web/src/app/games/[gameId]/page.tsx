@@ -5,38 +5,16 @@ import { notFound } from 'next/navigation';
 import { SiteHeader } from '@/components/site-header';
 import { audienceText } from '../audience';
 
-type Game = {
-  game_id: string;
-  title: string;
-  summary: string | null;
-  description: string | null;
-  audience: unknown;
-  learning_goals: unknown;
-  subject_tags: unknown;
-  studio_name: string;
-  version_no: string;
-  published_at: string | null;
-};
-
-async function loadGame(gameId: string): Promise<Game | null> {
-  const apiBase = process.env.NEXT_PUBLIC_GAME9K_API_URL?.replace(/\/$/, '');
-  if (!apiBase || !/^[0-9a-f-]{36}$/i.test(gameId)) return null;
-  const response = await fetch(`${apiBase}/v1/catalog/games/${gameId}`, {
-    cache: 'no-store',
-    signal: AbortSignal.timeout(5000),
-  });
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error('Catalog API unavailable');
-  const payload = await response.json() as { game: Game };
-  return payload.game;
-}
+import { loadGame } from './game-data';
+import { ServiceUnavailable } from './service-unavailable';
 
 export async function generateMetadata({ params }: { params: Promise<{ gameId: string }> }): Promise<Metadata> {
   const locale = await getLocale();
   const { gameId } = await params;
-  const game = await loadGame(gameId);
+  const result = await loadGame(gameId);
+  const game = result.status === 'found' ? result.game : null;
   return {
-    title: game ? `${game.title} | GAME9K` : (locale === 'en' ? 'Game not found | GAME9K' : 'Game không tồn tại | GAME9K'),
+    title: game ? `${game.title} | GAME9K` : result.status === 'unavailable' ? (locale === 'en' ? 'Game temporarily unavailable | GAME9K' : 'Game tạm thời chưa khả dụng | GAME9K') : (locale === 'en' ? 'Game not found | GAME9K' : 'Game không tồn tại | GAME9K'),
     description: game?.summary ?? (locale === 'en' ? 'Educational games curated by GAME9K.' : 'Game giáo dục được GAME9K tuyển chọn.'),
   };
 }
@@ -49,8 +27,10 @@ function list(value: unknown): string[] {
 export default async function GameDetailPage({ params }: { params: Promise<{ gameId: string }> }) {
   const locale = await getLocale();
   const { gameId } = await params;
-  const game = await loadGame(gameId);
-  if (!game) notFound();
+  const result = await loadGame(gameId);
+  if (result.status === 'not-found') notFound();
+  if (result.status === 'unavailable') return <ServiceUnavailable locale={locale} />;
+  const game = result.game;
   return (
     <main className="shell">
       <SiteHeader active="discover"><Link className="login-cta" href="/games">{locale === "en" ? "Game catalogue" : "Danh mục game"}</Link></SiteHeader>
