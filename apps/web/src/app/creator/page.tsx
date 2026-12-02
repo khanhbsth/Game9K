@@ -3,10 +3,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SiteHeader } from '@/components/site-header';
 
-export const metadata: Metadata = {
-  title: 'Creator Studio | GAME9K',
-  description: 'Gửi game để thẩm định và theo dõi phản hồi trong quy trình minh bạch của GAME9K.',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  return locale === 'en' ? {"title": "Creator Studio | GAME9K", "description": "Submit games for review and follow feedback in GAME9K’s transparent process."} : {"title": "Creator Studio | GAME9K", "description": "Gửi game để thẩm định và theo dõi phản hồi trong quy trình minh bạch của GAME9K."};
+}
 
 const pipeline = [
   { code: '01', title: 'Submission', detail: 'Creator cung cấp game, build, mục tiêu học tập và quyền nội dung.' },

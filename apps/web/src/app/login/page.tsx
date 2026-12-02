@@ -4,7 +4,10 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { SiteHeader } from '@/components/site-header';
 import { AuthForm } from './auth-form';
-export const metadata: Metadata = { title: 'Đăng nhập | GAME9K', description: 'Đăng nhập hoặc tạo tài khoản GAME9K bằng email hoặc Google.' };
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  return locale === 'en' ? {"title": "Sign in | GAME9K", "description": "Sign in or create a GAME9K account with email or Google."} : {"title": "Đăng nhập | GAME9K", "description": "Đăng nhập hoặc tạo tài khoản GAME9K bằng email hoặc Google."};
+}
 export default async function LoginPage() {
   const locale = await getLocale();
   return <main className="auth-shell">

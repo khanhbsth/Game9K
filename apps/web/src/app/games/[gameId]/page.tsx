@@ -31,11 +31,12 @@ async function loadGame(gameId: string): Promise<Game | null> {
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ gameId: string }> }): Promise<Metadata> {
+  const locale = await getLocale();
   const { gameId } = await params;
   const game = await loadGame(gameId);
   return {
-    title: game ? `${game.title} | GAME9K` : 'Game không tồn tại | GAME9K',
-    description: game?.summary ?? 'Game giáo dục được GAME9K tuyển chọn.',
+    title: game ? `${game.title} | GAME9K` : (locale === 'en' ? 'Game not found | GAME9K' : 'Game không tồn tại | GAME9K'),
+    description: game?.summary ?? (locale === 'en' ? 'Educational games curated by GAME9K.' : 'Game giáo dục được GAME9K tuyển chọn.'),
   };
 }
 

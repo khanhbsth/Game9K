@@ -3,10 +3,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SiteHeader } from '@/components/site-header';
 
-export const metadata: Metadata = {
-  title: 'Launchpad | GAME9K',
-  description: 'Theo dõi các dự án game giáo dục đang được phát triển trên GAME9K Launchpad.',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  return locale === 'en' ? {"title": "Launchpad | GAME9K", "description": "Follow educational game projects in development on GAME9K Launchpad."} : {"title": "Launchpad | GAME9K", "description": "Theo dõi các dự án game giáo dục đang được phát triển trên GAME9K Launchpad."};
+}
 
 export default async function LaunchpadPage() {
   const locale = await getLocale();

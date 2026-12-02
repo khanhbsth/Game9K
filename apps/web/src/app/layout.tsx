@@ -25,7 +25,10 @@ const redHatMono = Red_Hat_Mono({
   variable: '--font-red-hat-mono',
 });
 
-export const metadata: Metadata = { title: 'GAME9K', description: 'Curated educational games and player passport' };
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  return { title: 'GAME9K', description: locale === 'en' ? 'Curated educational games and player passport' : 'Game giáo dục tuyển chọn và Passport người học' };
+}
 
 export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   const locale = await getLocale();
