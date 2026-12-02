@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { adminApi } from '../../lib/admin-api';
 import { LanguageSwitch } from '@/components/language-switch';
 import type { Locale } from '@/lib/i18n/server';
-import { mapSubmission, type Submission, type Status } from './submission-mapping';
+import { mapSubmissionList, type Submission, type Status } from './submission-mapping';
 import { scoreProblem } from './review-scores';
 import { createSingleFlight } from './single-flight';
 import { isReviewable } from './review-status';
@@ -55,7 +55,8 @@ const adminVi: Record<string, string> = {
   "Funding execution": "Giải ngân",
   "LOCKED": "ĐÃ KHÓA",
   "MVP policy enforced": "Áp dụng chính sách MVP",
-  "Priority review tasks": "Việc thẩm định ưu tiên",
+  "Review tasks": "Hồ sơ cần thẩm định",
+  "No submissions awaiting review.": "Không có hồ sơ đang chờ thẩm định.",
   "Queue snapshot": "Ảnh chụp hàng đợi",
   "Governance controls": "Kiểm soát quản trị",
   "Healthy": "Bình thường",
@@ -149,6 +150,7 @@ const adminVi: Record<string, string> = {
   "Review and publish use separate permissions": "Thẩm định và xuất bản dùng quyền riêng biệt",
   "Connected · data loaded from API": "Đã kết nối · dữ liệu tải từ API",
   "API unavailable; demo data shown.": "API không khả dụng; đang hiển thị dữ liệu demo.",
+  "Invalid submissions response.": "Dữ liệu hồ sơ từ API không hợp lệ.",
   "Recorded (demo)": "Đã ghi nhận (demo)"
 };
 const adminEn: Record<string, string> = {
@@ -239,6 +241,8 @@ function AdminContent({ locale }: { locale: Locale }) {
     { time: '20:05:12', actor: 'system', action: 'funding.execution_check', target: 'environment:staging', result: 'Blocked' },
   ]);
   const [toast, setToast] = useState('');
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (toastTimer.current !== null) clearTimeout(toastTimer.current); }, []);
   const [milestone, setMilestone] = useState('Under review');
   const [apiConnected, setApiConnected] = useState(false);
   const [apiLoading, setApiLoading] = useState(true);
@@ -251,10 +255,10 @@ function AdminContent({ locale }: { locale: Locale }) {
     setApiLoading(true);
     setItems([]);
     setApiMessage('Đang kiểm tra kết nối API…');
-    adminApi<{ items: Array<Record<string, unknown>> }>('/submissions', { signal: controller.signal })
-      .then(({ items }) => {
+    adminApi<unknown>('/submissions', { signal: controller.signal })
+      .then((payload) => {
         if (controller.signal.aborted) return;
-        const mapped = items.map((row) => mapSubmission(row, locale));
+        const mapped = mapSubmissionList(payload, locale);
         setItems(mapped);
         if (mapped[0]) { setSelected(mapped[0].id); setScores(mapped[0].scores); }
         setApiConnected(true);
@@ -275,14 +279,16 @@ function AdminContent({ locale }: { locale: Locale }) {
 
   const active = items.find((item) => item.id === selected) ?? items[0];
   const reviewDisabled = mutationPending || !active || !isReviewable(active.status);
+  const pendingReviews = items.filter((item) => isReviewable(item.status));
   const filtered = useMemo(() => items.filter((item) =>
     (filter === 'all' || item.status === filter) &&
     `${item.title} ${item.studio}`.toLowerCase().includes(search.toLowerCase())
   ), [items, filter, search]);
 
   function notify(message: string) {
+    if (toastTimer.current !== null) clearTimeout(toastTimer.current);
     setToast(tr(message));
-    window.setTimeout(() => setToast(''), 2800);
+    toastTimer.current = setTimeout(() => { setToast(''); toastTimer.current = null; }, 2800);
   }
   function record(action: string, target: string, result = 'Recorded (demo)') {
     setAudit((current) => [{ time: new Date().toLocaleTimeString('vi-VN'), actor: 'admin.demo', action, target, result }, ...current]);
@@ -295,13 +301,15 @@ function AdminContent({ locale }: { locale: Locale }) {
     const scoreError = scoreProblem(scores, action);
     if (scoreError === 'incomplete') return notify('Hãy chọn điểm cho cả năm tiêu chí trước khi quyết định.');
     if (scoreError === 'below-threshold') return notify('Không thể Accept: có rubric dưới ngưỡng 3/5.');
-    const reason = window.prompt(tr("Ghi lý do hoặc bằng chứng (10–2000 ký tự):"))?.trim() ?? '';
+    const response = window.prompt(tr("Ghi lý do hoặc bằng chứng (10–2000 ký tự):"));
+    if (response === null) return;
+    const reason = response.trim();
     if (!validReason(reason, 'review')) return notify('Lý do thẩm định phải có từ 10 đến 2000 ký tự.');
     const status: Status = action === 'accept' ? 'Approved' : action === 'reject' ? 'Rejected' : 'Changes Requested';
     if (apiConnected) {
       const decision = action === 'accept' ? 'accept' : action === 'reject' ? 'reject' : 'request_changes';
       try {
-        const started = await mutationLock.run(() => adminApi(`/submissions/${active.id}/review`, { method: 'POST', body: JSON.stringify({
+        const started = await mutationLock.run(() => adminApi(`/submissions/${encodeURIComponent(active.id)}/review`, { method: 'POST', body: JSON.stringify({
           decision, reason, conflict_declared: true,
           scores: { learning_objective: scores[0], content_accuracy: scores[1], age_appropriateness: scores[2], gameplay_feedback: scores[3], accessibility: scores[4] },
           checklist: { ip_ownership: true, safety_metadata: true, tracker_review: true, build_scan: true },
@@ -327,9 +335,11 @@ function AdminContent({ locale }: { locale: Locale }) {
     if (mutationLock.isBusy()) return;
     if (item.status !== 'Approved') return notify('Chỉ phiên bản đã được duyệt mới có thể publish.');
     if (apiConnected) {
-      const reason = window.prompt(tr("Lý do xuất bản (10–1000 ký tự):"))?.trim() ?? '';
+      const response = window.prompt(tr("Lý do xuất bản (10–1000 ký tự):"));
+      if (response === null) return;
+      const reason = response.trim();
       if (!validReason(reason, 'publication')) return notify('Lý do xuất bản phải có từ 10 đến 1000 ký tự.');
-      try { if (!await mutationLock.run(() => adminApi(`/submissions/${item.id}/publish`, { method: 'POST', body: JSON.stringify({ reason }) }))) return; }
+      try { if (!await mutationLock.run(() => adminApi(`/submissions/${encodeURIComponent(item.id)}/publish`, { method: 'POST', body: JSON.stringify({ reason }) }))) return; }
       catch (error) { return notify(error instanceof Error ? error.message : 'Không publish được.'); }
     }
     setItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, status: 'Published' } : entry));
@@ -363,7 +373,7 @@ function AdminContent({ locale }: { locale: Locale }) {
             {nav.filter((item) => item.group === group).map((item) => (
               <button key={item.id} className={view === item.id ? 'nav-item active' : 'nav-item'} aria-pressed={view === item.id} onClick={() => { setView(item.id); setMobileNavOpen(false); }}>
                 <span className="nav-icon" aria-hidden="true">{item.icon}</span>{tr(item.label)}
-                {item.id === 'reviews' && <span className="nav-count">{items.filter((x) => x.status === 'In Review' || x.status === 'Changes Requested').length}</span>}
+                {item.id === 'reviews' && <span className="nav-count">{apiLoading ? '–' : pendingReviews.length}</span>}
               </button>
             ))}
           </div>
@@ -381,13 +391,13 @@ function AdminContent({ locale }: { locale: Locale }) {
           {view === 'overview' && <>
             <div className="page-heading"><div><h1>{tr("Good evening, Admin")}</h1><p className="subheading">{tr("Tình trạng kiểm duyệt, an toàn cộng đồng và Launchpad.")}</p></div><button className="button primary" onClick={() => setView('reviews')}>{tr("Open review queue")}</button></div>
             <div className="stats">
-              <Stat label="Pending submissions" value={apiLoading ? '–' : String(items.filter((x) => x.status === 'In Review' || x.status === 'Changes Requested').length).padStart(2, '0')} note="Needs reviewer action" />
+              <Stat label="Pending submissions" value={apiLoading ? '–' : String(pendingReviews.length).padStart(2, '0')} note="Needs reviewer action" />
               <Stat label="Safety reports" value="03" note="1 high severity" />
               <Stat label="Milestones to review" value="04" note="2 due this week" />
               <Stat label="Funding execution" value="LOCKED" note="MVP policy enforced" alert />
             </div>
             <div className="columns">
-              <div className="panel"><PanelTitle title="Priority review tasks" extra="Queue snapshot" /><div className="queue">{items.filter((x) => x.status !== 'Published').map((item) => <QueueRow key={item.id} item={item} demo={!apiConnected} disabled={mutationPending} onClick={() => { selectItem(item); setView('reviews'); }} />)}</div></div>
+              <div className="panel"><PanelTitle title="Review tasks" extra="Queue snapshot" /><div className="queue">{pendingReviews.map((item) => <QueueRow key={item.id} item={item} demo={!apiConnected} disabled={mutationPending} onClick={() => { selectItem(item); setView('reviews'); }} />)}{!apiLoading && pendingReviews.length === 0 && <p className="empty">{tr("No submissions awaiting review.")}</p>}</div></div>
               <div className="panel"><PanelTitle title="Governance controls" extra="Healthy" /><Control label="Launchpad payment execution" detail="MVP hard lock" value="OFF" /><Control label="Token / investment issuance" detail="No routes or contracts exposed" value="OFF" /><Control label="XP ledger mutation" detail="Append-only DB policy" value="ON" good /><Control label="Reviewer conflict gate" detail="Required before decision" value="ON" good /></div>
             </div>
           </>}
@@ -395,7 +405,7 @@ function AdminContent({ locale }: { locale: Locale }) {
           {view === 'reviews' && <>
             <div className="page-heading"><div><h1>{tr("Game Review Queue")}</h1><p className="subheading">{tr("Đánh giá chất lượng giáo dục, trải nghiệm, quyền IP và an toàn trước khi xuất bản.")}</p></div><StatusPill status="Reviewer workspace" /></div>
             <div className="columns review-columns">
-              <div className="panel"><div className="toolbar"><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("Search game or studio…")} aria-label={tr("Search submissions")} /><select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={tr("Filter status")}><option value="all">{tr("All statuses")}</option><option value="In Review">{tr("In Review")}</option><option value="Changes Requested">{tr("Changes Requested")}</option><option value="Approved">{tr("Approved")}</option><option value="Published">{tr("Published")}</option></select></div>
+              <div className="panel"><div className="toolbar"><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("Search game or studio…")} aria-label={tr("Search submissions")} /><select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={tr("Filter status")}><option value="all">{tr("All statuses")}</option><option value="In Review">{tr("In Review")}</option><option value="Changes Requested">{tr("Changes Requested")}</option><option value="Approved">{tr("Approved")}</option><option value="Rejected">{tr("Rejected")}</option><option value="Unknown">{tr("Unknown")}</option><option value="Published">{tr("Published")}</option></select></div>
                 <div className="queue">{filtered.map((item) => <QueueRow key={item.id} item={item} demo={!apiConnected} disabled={mutationPending} selected={item.id === selected} onClick={() => selectItem(item)} />)}{!apiLoading && filtered.length === 0 && <p className="empty">{tr("No submissions match this filter.")}</p>}</div>
               </div>
               <div className="panel workbench">
