@@ -15,7 +15,7 @@ The source theme's sample farm, sample records, demo map canvas and signup flow 
 - Paper: warm off-white `oklch(96% 0.011 85)`; sheet: near-white `oklch(99.5% 0.005 85)`.
 - Ink: warm near-black `oklch(18% 0.006 60)`; secondary ink and muted text use the source's warm neutral scale.
 - Accent: tangerine `oklch(70% 0.19 40)`; green is reserved for positive/safe states.
-- Type: Red Hat Display for headings, Red Hat Text for interface/body, Red Hat Mono for identifiers and compact metadata. All load Latin, Latin-ext and Vietnamese subsets.
+- Type: Red Hat Display for headings, Red Hat Text for interface/body, Red Hat Mono for identifiers and compact metadata. The Next.js font configuration requests Latin and Latin-ext subsets; verify Vietnamese glyph coverage in the deployed files.
 - Layout: 1440px maximum container, responsive 16–64px gutters, ruled separators, 10px sheet corners, restrained shadows and 8px base spacing.
 - Interaction: visible 2px focus ring, reduced-motion support, clear hover/disabled states and high-contrast Admin sidebar navigation.
 

@@ -1,7 +1,7 @@
 # GAME9K Web Design System
 
 **Status:** MVP design baseline  
-**Direction:** Studio / editorial, restrained accent  
+**Direction:** Furrow / editorial, restrained accent
 **Reference:** [hallmark-designai](https://github.com/khanhlx6/hallmark-designai), particularly its Game9K v2.0 design skill and the MIT-licensed Hallmark project it derives from.
 
 ## Design intent
@@ -10,8 +10,8 @@ GAME9K should feel like a considered learning product, not a generic dark SaaS d
 
 ## Applied decisions
 
-- **Material and palette:** cool paper, blue-black ink, quiet rules, one cadmium-orange action colour. All values are declared in CSS custom properties in `apps/web/src/app/globals.css`.
-- **Typography:** Alegreya variable serif for editorial display roles and Be Vietnam Pro for Vietnamese-first body and interface text. Both are loaded with Next.js font optimization using Latin, Latin Extended and Vietnamese subsets; only the required Be Vietnam Pro weights are requested. Font loading uses `display: swap`, and synthetic faces are disabled.
+- **Material and palette:** warm paper, near-black ink, quiet rules, one tangerine action colour. All values are declared in CSS custom properties in `apps/web/src/app/globals.css`.
+- **Typography:** Red Hat Display for headings, Red Hat Text for body and interface text, and Red Hat Mono for compact metadata. `layout.tsx` loads these through Next.js font optimization with Latin and Latin Extended subsets and `display: swap`; synthetic faces are disabled. Vietnamese rendering requires visual verification with the deployed font files.
 - **Typography QA specimen:** `Tiếng Việt · Trường học · Đắk Lắk · Nguyễn Huệ · ắ ằ ẳ ẵ ặ ế ệ ỗ ợ ữ`. Review uppercase/lowercase, stacked tone marks, numerals, headings and dense UI labels at narrow and wide widths before merge.
 - **Layout:** centred capped container, consistent gutters, generous but purposeful section rhythm, and a distinct index treatment for the published catalogue.
 - **Home:** the three actual product pillars (Know, Kinship, Create) carry the story. No invented usage metrics, testimonials, partner logos, or proof claims.
@@ -32,7 +32,7 @@ GAME9K should feel like a considered learning product, not a generic dark SaaS d
 
 ## Current scope
 
-The typography pass updates the shared font tokens and root font loading only. It preserves routes, content, component structure, API calls, authentication and runtime safety behaviour.
+The active Furrow tokens and application coverage are described in `GAME9K_FURROW_DESIGN_SYSTEM.md`. Design changes must preserve routes, API calls, authentication and runtime safety behaviour.
 
 ## Source and attribution
 
