@@ -27,8 +27,9 @@ export class GameSessionsService {
 
   async createSession(subject: string, input: { game_id: string; game_version_id: string; game_origin: string }) {
     if (!UUID.test(input.game_id) || !UUID.test(input.game_version_id)) throw new NotFoundException('Published game version not found.');
+    const allowedOrigins = this.allowedOrigins();
     let gameOrigin: string;
-    try { gameOrigin = validateGameOrigin(input.game_origin, this.allowedOrigins()); }
+    try { gameOrigin = validateGameOrigin(input.game_origin, allowedOrigins); }
     catch { throw new BadRequestException('Requested game origin is not approved.'); }
     const apiBaseUrl = this.apiBaseUrl();
     const ticket = generateOpaqueToken();
