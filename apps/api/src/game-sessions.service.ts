@@ -1,6 +1,6 @@
 import {
-  BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException,
-  ServiceUnavailableException, TooManyRequestsException, UnauthorizedException,
+  BadRequestException, ConflictException, ForbiddenException, HttpException, HttpStatus,
+  Injectable, NotFoundException, ServiceUnavailableException, UnauthorizedException,
 } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import { getDatabasePool } from './database.pool.js';
@@ -171,7 +171,7 @@ export class GameSessionsService {
         `SELECT count(*)::int AS count FROM public.game_events
           WHERE session_id = $1::uuid AND received_at > now() - interval '1 minute'`, [sessionId],
       );
-      if (Number(rate.rows[0]?.count ?? 0) >= MAX_EVENTS_PER_MINUTE) throw new TooManyRequestsException('Game session event rate limit exceeded.');
+      if (Number(rate.rows[0]?.count ?? 0) >= MAX_EVENTS_PER_MINUTE) throw new HttpException('Game session event rate limit exceeded.', HttpStatus.TOO_MANY_REQUESTS);
       const expected = Number(session.last_event_sequence) + 1;
       if (event.sequence !== expected) throw new ConflictException(`Expected event sequence ${expected}; received ${event.sequence}.`);
       const inserted = await client.query(
@@ -198,8 +198,7 @@ export class GameSessionsService {
         sequence: event.sequence, received_at: new Date(inserted.rows[0].received_at).toISOString() };
     } catch (error) {
       if (client) { try { await client.query('ROLLBACK'); } catch { /* preserve original */ } }
-      if (error instanceof UnauthorizedException || error instanceof ConflictException ||
-          error instanceof TooManyRequestsException || error instanceof ServiceUnavailableException) throw error;
+      if (error instanceof HttpException) throw error;
       if ((error as { code?: string })?.code === '23505') throw new ConflictException('Event ID or sequence has already been used.');
       throw new ServiceUnavailableException('Could not persist game event.');
     } finally { client?.release(); }
