@@ -1,27 +1,34 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { Alegreya, Be_Vietnam_Pro } from 'next/font/google';
+import { Red_Hat_Display, Red_Hat_Text, Red_Hat_Mono } from 'next/font/google';
 import './globals.css';
 
-const alegreya = Alegreya({
-  subsets: ['latin', 'latin-ext', 'vietnamese'],
-  weight: '400 900',
+const redHatDisplay = Red_Hat_Display({
+  subsets: ['latin', 'latin-ext'],
+  weight: ['400', '500', '600', '700', '800', '900'],
   display: 'swap',
-  variable: '--font-alegreya',
+  variable: '--font-red-hat-display',
 });
 
-const beVietnamPro = Be_Vietnam_Pro({
-  subsets: ['latin', 'latin-ext', 'vietnamese'],
+const redHatText = Red_Hat_Text({
+  subsets: ['latin', 'latin-ext'],
   weight: ['400', '500', '600', '700'],
   display: 'swap',
-  variable: '--font-be-vietnam-pro',
+  variable: '--font-red-hat-text',
+});
+
+const redHatMono = Red_Hat_Mono({
+  subsets: ['latin', 'latin-ext'],
+  weight: ['400', '500', '600'],
+  display: 'swap',
+  variable: '--font-red-hat-mono',
 });
 
 export const metadata: Metadata = { title: 'GAME9K', description: 'Curated educational games and player passport' };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="vi" className={`${alegreya.variable} ${beVietnamPro.variable}`}>
+    <html lang="vi" className={`${redHatDisplay.variable} ${redHatText.variable} ${redHatMono.variable}`}>
       <body>{children}</body>
     </html>
   );
