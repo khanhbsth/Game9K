@@ -6,6 +6,9 @@ import { LanguageSwitch } from '@/components/language-switch';
 import type { Locale } from '@/lib/i18n/server';
 import { mapSubmission, type Submission, type Status } from './submission-mapping';
 import { scoreProblem } from './review-scores';
+import { createSingleFlight } from './single-flight';
+import { isReviewable } from './review-status';
+import { validReason } from './reason-validation';
 import { createContext, useContext } from 'react';
 
 const adminVi: Record<string, string> = {
@@ -73,6 +76,7 @@ const adminVi: Record<string, string> = {
   "Filter status": "Lọc trạng thái",
   "All statuses": "Tất cả trạng thái",
   "In Review": "Đang thẩm định",
+  "Unknown": "Không rõ",
   "Changes Requested": "Yêu cầu chỉnh sửa",
   "Approved": "Đã duyệt",
   "Published": "Đã xuất bản",
@@ -101,6 +105,7 @@ const adminVi: Record<string, string> = {
   "Reject": "Từ chối",
   "Select a submission.": "Chọn một hồ sơ.",
   "Select score": "Chọn điểm",
+  "This submission cannot be reviewed in its current status.": "Không thể thẩm định hồ sơ ở trạng thái hiện tại.",
   "Learning objective clarity": "Mục tiêu học tập rõ ràng",
   "Content accuracy": "Độ chính xác nội dung",
   "Age appropriateness": "Phù hợp độ tuổi",
@@ -172,12 +177,12 @@ const adminEn: Record<string, string> = {
   "Hoàn thành checklist an toàn trước khi quyết định.": "Complete the safety checklist before deciding.",
   "Không thể Accept: có rubric dưới ngưỡng 3/5.": "Cannot accept: a rubric score is below 3/5.",
   "Hãy chọn điểm cho cả năm tiêu chí trước khi quyết định.": "Choose scores for all five criteria before deciding.",
-  "Ghi lý do / evidence (tối thiểu 10 ký tự):": "Enter a reason or evidence (at least 10 characters):",
-  "Cần nhập lý do cụ thể (ít nhất 10 ký tự).": "Enter a specific reason (at least 10 characters).",
+  "Ghi lý do hoặc bằng chứng (10–2000 ký tự):": "Enter a reason or evidence (10–2000 characters):",
+  "Lý do thẩm định phải có từ 10 đến 2000 ký tự.": "The review reason must contain 10–2000 characters.",
   "Không lưu được review.": "Could not save the review.",
   "Chỉ phiên bản đã được duyệt mới có thể publish.": "Only an approved version can be published.",
-  "Publication rationale (ít nhất 10 ký tự):": "Publication rationale (at least 10 characters):",
-  "Cần nhập lý do publish cụ thể.": "Enter a specific publication rationale.",
+  "Lý do xuất bản (10–1000 ký tự):": "Publication rationale (10–1000 characters):",
+  "Lý do xuất bản phải có từ 10 đến 1000 ký tự.": "The publication rationale must contain 10–1000 characters.",
   "Không publish được.": "Could not publish.",
   "Đã mở hồ sơ báo cáo mẫu.": "Opened a sample report."
 };
@@ -236,6 +241,8 @@ function AdminContent({ locale }: { locale: Locale }) {
   const [toast, setToast] = useState('');
   const [milestone, setMilestone] = useState('Under review');
   const [apiConnected, setApiConnected] = useState(false);
+  const [mutationPending, setMutationPending] = useState(false);
+  const [mutationLock] = useState(() => createSingleFlight(setMutationPending));
   const [apiMessage, setApiMessage] = useState('Đang kiểm tra kết nối API…');
 
   useEffect(() => {
@@ -257,6 +264,7 @@ function AdminContent({ locale }: { locale: Locale }) {
   }, [locale]);
 
   const active = items.find((item) => item.id === selected) ?? items[0];
+  const reviewDisabled = mutationPending || !active || !isReviewable(active.status);
   const filtered = useMemo(() => items.filter((item) =>
     (filter === 'all' || item.status === filter) &&
     `${item.title} ${item.studio}`.toLowerCase().includes(search.toLowerCase())
@@ -270,23 +278,25 @@ function AdminContent({ locale }: { locale: Locale }) {
     setAudit((current) => [{ time: new Date().toLocaleTimeString('vi-VN'), actor: 'admin.demo', action, target, result }, ...current]);
   }
   async function decide(action: 'accept' | 'changes' | 'reject') {
-    if (!active) return;
+    if (!active || mutationLock.isBusy()) return;
+    if (!isReviewable(active.status)) return notify('This submission cannot be reviewed in its current status.');
     if (!noConflict) return notify('Xác nhận không có xung đột lợi ích trước khi quyết định.');
     if (!checklist.every((_, index) => checks[`${active.id}-${index}`])) return notify('Hoàn thành checklist an toàn trước khi quyết định.');
     const scoreError = scoreProblem(scores, action);
     if (scoreError === 'incomplete') return notify('Hãy chọn điểm cho cả năm tiêu chí trước khi quyết định.');
     if (scoreError === 'below-threshold') return notify('Không thể Accept: có rubric dưới ngưỡng 3/5.');
-    const reason = window.prompt(tr("Ghi lý do / evidence (tối thiểu 10 ký tự):"))?.trim() ?? '';
-    if (reason.length < 10) return notify('Cần nhập lý do cụ thể (ít nhất 10 ký tự).');
+    const reason = window.prompt(tr("Ghi lý do hoặc bằng chứng (10–2000 ký tự):"))?.trim() ?? '';
+    if (!validReason(reason, 'review')) return notify('Lý do thẩm định phải có từ 10 đến 2000 ký tự.');
     const status: Status = action === 'accept' ? 'Approved' : action === 'reject' ? 'Rejected' : 'Changes Requested';
     if (apiConnected) {
       const decision = action === 'accept' ? 'accept' : action === 'reject' ? 'reject' : 'request_changes';
       try {
-        await adminApi(`/submissions/${active.id}/review`, { method: 'POST', body: JSON.stringify({
+        const started = await mutationLock.run(() => adminApi(`/submissions/${active.id}/review`, { method: 'POST', body: JSON.stringify({
           decision, reason, conflict_declared: true,
           scores: { learning_objective: scores[0], content_accuracy: scores[1], age_appropriateness: scores[2], gameplay_feedback: scores[3], accessibility: scores[4] },
           checklist: { ip_ownership: true, safety_metadata: true, tracker_review: true, build_scan: true },
-        }) });
+        }) }));
+        if (!started) return;
       } catch (error) { return notify(error instanceof Error ? error.message : 'Không lưu được review.'); }
     }
     setItems((current) => current.map((item) => item.id === active.id ? { ...item, status, scores, reviewer: apiConnected ? 'reviewer.current' : 'reviewer.demo' } : item));
@@ -294,11 +304,12 @@ function AdminContent({ locale }: { locale: Locale }) {
     notify(apiConnected ? (locale === "en" ? `Decision saved for ${active.title}.` : `Đã lưu quyết định cho ${active.title}.`) : (locale === "en" ? `Demo decision saved for ${active.title}.` : `Đã lưu quyết định demo cho ${active.title}.`));
   }
   async function publish(item: Submission) {
+    if (mutationLock.isBusy()) return;
     if (item.status !== 'Approved') return notify('Chỉ phiên bản đã được duyệt mới có thể publish.');
     if (apiConnected) {
-      const reason = window.prompt(tr("Publication rationale (ít nhất 10 ký tự):"))?.trim() ?? '';
-      if (reason.length < 10) return notify('Cần nhập lý do publish cụ thể.');
-      try { await adminApi(`/submissions/${item.id}/publish`, { method: 'POST', body: JSON.stringify({ reason }) }); }
+      const reason = window.prompt(tr("Lý do xuất bản (10–1000 ký tự):"))?.trim() ?? '';
+      if (!validReason(reason, 'publication')) return notify('Lý do xuất bản phải có từ 10 đến 1000 ký tự.');
+      try { if (!await mutationLock.run(() => adminApi(`/submissions/${item.id}/publish`, { method: 'POST', body: JSON.stringify({ reason }) }))) return; }
       catch (error) { return notify(error instanceof Error ? error.message : 'Không publish được.'); }
     }
     setItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, status: 'Published' } : entry));
@@ -345,6 +356,7 @@ function AdminContent({ locale }: { locale: Locale }) {
         <header className="topbar"><div className="breadcrumb">GAME9K <span>/</span> {tr(labels[view])}</div><div className="top-actions"><LanguageSwitch locale={locale} /><span className="role">{tr("REVIEWER VIEW")}</span><span className="avatar">AD</span></div></header>
         <div className="page-content">
           <div className="notice" role="status">{apiConnected ? tr(apiMessage) : `${locale === "en" ? "DEMO MODE" : "CHẾ ĐỘ DEMO"} · ${tr(apiMessage)}`}</div>
+          {mutationPending && <div className="notice" role="status">{locale === 'en' ? 'Saving changes…' : 'Đang lưu thay đổi…'}</div>}
           {['overview', 'safety', 'projects', 'audit', 'settings'].includes(view) && <div className="notice">{tr("Prototype data: safety reports, milestones, audit events and governance controls are simulated, even when submissions use the API.")}</div>}
           {view === 'overview' && <>
             <div className="page-heading"><div><h1>{tr("Good evening, Admin")}</h1><p className="subheading">{tr("Tình trạng kiểm duyệt, an toàn cộng đồng và Launchpad.")}</p></div><button className="button primary" onClick={() => setView('reviews')}>{tr("Open review queue")}</button></div>
@@ -355,7 +367,7 @@ function AdminContent({ locale }: { locale: Locale }) {
               <Stat label="Funding execution" value="LOCKED" note="MVP policy enforced" alert />
             </div>
             <div className="columns">
-              <div className="panel"><PanelTitle title="Priority review tasks" extra="Queue snapshot" /><div className="queue">{items.filter((x) => x.status !== 'Published').map((item) => <QueueRow key={item.id} item={item} demo={!apiConnected} onClick={() => { selectItem(item); setView('reviews'); }} />)}</div></div>
+              <div className="panel"><PanelTitle title="Priority review tasks" extra="Queue snapshot" /><div className="queue">{items.filter((x) => x.status !== 'Published').map((item) => <QueueRow key={item.id} item={item} demo={!apiConnected} disabled={mutationPending} onClick={() => { selectItem(item); setView('reviews'); }} />)}</div></div>
               <div className="panel"><PanelTitle title="Governance controls" extra="Healthy" /><Control label="Launchpad payment execution" detail="MVP hard lock" value="OFF" /><Control label="Token / investment issuance" detail="No routes or contracts exposed" value="OFF" /><Control label="XP ledger mutation" detail="Append-only DB policy" value="ON" good /><Control label="Reviewer conflict gate" detail="Required before decision" value="ON" good /></div>
             </div>
           </>}
@@ -364,32 +376,33 @@ function AdminContent({ locale }: { locale: Locale }) {
             <div className="page-heading"><div><h1>{tr("Game Review Queue")}</h1><p className="subheading">{tr("Đánh giá chất lượng giáo dục, trải nghiệm, quyền IP và an toàn trước khi xuất bản.")}</p></div><StatusPill status="Reviewer workspace" /></div>
             <div className="columns review-columns">
               <div className="panel"><div className="toolbar"><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("Search game or studio…")} aria-label={tr("Search submissions")} /><select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={tr("Filter status")}><option value="all">{tr("All statuses")}</option><option value="In Review">{tr("In Review")}</option><option value="Changes Requested">{tr("Changes Requested")}</option><option value="Approved">{tr("Approved")}</option><option value="Published">{tr("Published")}</option></select></div>
-                <div className="queue">{filtered.map((item) => <QueueRow key={item.id} item={item} demo={!apiConnected} selected={item.id === selected} onClick={() => selectItem(item)} />)}{filtered.length === 0 && <p className="empty">{tr("No submissions match this filter.")}</p>}</div>
+                <div className="queue">{filtered.map((item) => <QueueRow key={item.id} item={item} demo={!apiConnected} disabled={mutationPending} selected={item.id === selected} onClick={() => selectItem(item)} />)}{filtered.length === 0 && <p className="empty">{tr("No submissions match this filter.")}</p>}</div>
               </div>
               <div className="panel workbench">
                 {active ? <><div className="workbench-title"><div><h2>{active.title}</h2><p className="muted">{active.id}</p><p className="muted">{active.studio} · {active.age} · {apiConnected ? active.subject : tr(active.subject)}</p></div><StatusPill status={active.status} /></div>
                   <p className="summary">{apiConnected ? active.summary : tr(active.summary)}</p><div className="objective"><small>{tr("LEARNING OBJECTIVE")}</small><strong>{apiConnected ? active.objective : tr(active.objective)}</strong></div>
+                  {!isReviewable(active.status) && <p className="notice">{tr("This submission cannot be reviewed in its current status.")}</p>}
                   <div className="section-heading"><h3>{tr("Education & UX rubric")}</h3><small>{tr("Score 1–5 (required)")}</small></div>
-                  <div className="rubric">{rubric.map((criterion, index) => <label key={criterion}>{tr(criterion)}<select required value={scores[index] ?? ""} onChange={(e) => updateScore(index, Number(e.target.value))}><option value="" disabled>{tr("Select score")}</option>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} / 5</option>)}</select></label>)}</div>
+                  <div className="rubric">{rubric.map((criterion, index) => <label key={criterion}>{tr(criterion)}<select required disabled={reviewDisabled} value={scores[index] ?? ""} onChange={(e) => updateScore(index, Number(e.target.value))}><option value="" disabled>{tr("Select score")}</option>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} / 5</option>)}</select></label>)}</div>
                   <p className="footnote">{tr("Scores are a local draft until a decision is saved; reloading clears unsaved scores.")}</p>
                   <div className="section-heading"><h3>{tr("Safety & compliance checklist")}</h3><small>{tr("All mandatory")}</small></div>
-                  <div className="checklist">{checklist.map((text, index) => <label key={text}><input type="checkbox" checked={!!checks[`${active.id}-${index}`]} onChange={(e) => setChecks((old) => ({ ...old, [`${active.id}-${index}`]: e.target.checked }))} />{tr(text)}</label>)}</div>
+                  <div className="checklist">{checklist.map((text, index) => <label key={text}><input type="checkbox" disabled={reviewDisabled} checked={!!checks[`${active.id}-${index}`]} onChange={(e) => setChecks((old) => ({ ...old, [`${active.id}-${index}`]: e.target.checked }))} />{tr(text)}</label>)}</div>
                   <div className="notice">{tr("Reviewer phải khai báo xung đột lợi ích. Publish là quyền riêng của approver độc lập.")}</div>
-                  <label className="conflict"><input type="checkbox" checked={noConflict} onChange={(e) => setNoConflict(e.target.checked)} /> {tr("Tôi xác nhận không có xung đột lợi ích với studio/dự án này.")}</label>
-                  <div className="decision-actions"><button className="button success" onClick={() => decide('accept')}>{tr("Accept")}</button><button className="button secondary" onClick={() => decide('changes')}>{tr("Request changes")}</button><button className="button danger" onClick={() => decide('reject')}>{tr("Reject")}</button></div>
+                  <label className="conflict"><input type="checkbox" disabled={reviewDisabled} checked={noConflict} onChange={(e) => setNoConflict(e.target.checked)} /> {tr("Tôi xác nhận không có xung đột lợi ích với studio/dự án này.")}</label>
+                  <div className="decision-actions"><button className="button success" disabled={reviewDisabled} onClick={() => decide('accept')}>{tr("Accept")}</button><button className="button secondary" disabled={reviewDisabled} onClick={() => decide('changes')}>{tr("Request changes")}</button><button className="button danger" disabled={reviewDisabled} onClick={() => decide('reject')}>{tr("Reject")}</button></div>
                   <p className="footnote">{apiConnected ? (locale === "en" ? "Decisions are submitted to the API." : "Quyết định được gửi tới API.") : tr("Quyết định chỉ thay đổi dữ liệu demo trong trình duyệt; chưa gọi API.")}</p>
                 </> : <p className="empty">{tr("Select a submission.")}</p>}
               </div>
             </div>
           </>}
 
-          {view === 'publishing' && <><PageTitle eyebrow="CURATION / SECOND-LEVEL CONTROL" title="Publish Approval" subtitle="Chỉ approver độc lập mới được đưa phiên bản đã duyệt vào catalog. Reviewer và creator không thể tự publish." /><div className="panel"><div className="notice">{tr("MVP demo: production cần kiểm tra user ID, role và scope ở backend; không cho phép self-approval.")}</div><Table headers={['Submission', 'Studio', 'Reviewer', 'Review status', 'Publish action']}>{items.filter((x) => x.status === 'Approved').map((item) => <tr key={item.id}><td><b>{item.title}</b><small>{item.id}</small></td><td>{item.studio}</td><td>{item.reviewer ?? 'reviewer.demo'}</td><td><StatusPill status={item.status} /></td><td><button className="button success small-button" onClick={() => publish(item)}>{tr("Publish version")}</button></td></tr>)}</Table>{items.every((x) => x.status !== 'Approved') && <p className="empty">{tr("No approved submissions waiting for publication.")}</p>}</div></>}
+          {view === 'publishing' && <><PageTitle eyebrow="CURATION / SECOND-LEVEL CONTROL" title="Publish Approval" subtitle="Chỉ approver độc lập mới được đưa phiên bản đã duyệt vào catalog. Reviewer và creator không thể tự publish." /><div className="panel" role="region" tabIndex={0} aria-label={locale === 'en' ? 'Publication approvals table' : 'Bảng phê duyệt xuất bản'}><div className="notice">{tr("MVP demo: production cần kiểm tra user ID, role và scope ở backend; không cho phép self-approval.")}</div><Table headers={['Submission', 'Studio', 'Reviewer', 'Review status', 'Publish action']}>{items.filter((x) => x.status === 'Approved').map((item) => <tr key={item.id}><td><b>{item.title}</b><small>{item.id}</small></td><td>{item.studio}</td><td>{item.reviewer ?? 'reviewer.demo'}</td><td><StatusPill status={item.status} /></td><td><button className="button success small-button" disabled={mutationPending} onClick={() => publish(item)}>{tr("Publish version")}</button></td></tr>)}</Table>{items.every((x) => x.status !== 'Approved') && <p className="empty">{tr("No approved submissions waiting for publication.")}</p>}</div></>}
 
-          {view === 'safety' && <><PageTitle eyebrow="TRUST & SAFETY" title="Reports & Safety" subtitle="Tiếp nhận, phân loại, xử lý và lưu vết các báo cáo." /><div className="panel"><Table headers={['Report', 'Target', 'Severity', 'Status', 'Action']}>{[['R-2048', 'Game chat: Team Mission', 'High', 'Open'], ['R-2046', 'Game asset: Brain Quest', 'Normal', 'Assigned'], ['R-2041', 'Creator update', 'Normal', 'Open']].map(([id, target, severity, status]) => <tr key={id}><td>#{id}</td><td>{tr(target)}</td><td><StatusPill status={severity} /></td><td>{tr(status)}</td><td><button className="button secondary small-button" onClick={() => notify('Đã mở hồ sơ báo cáo mẫu.')}>{tr("Review")}</button></td></tr>)}</Table></div></>}
+          {view === 'safety' && <><PageTitle eyebrow="TRUST & SAFETY" title="Reports & Safety" subtitle="Tiếp nhận, phân loại, xử lý và lưu vết các báo cáo." /><div className="panel" role="region" tabIndex={0} aria-label={locale === 'en' ? 'Safety reports table' : 'Bảng báo cáo an toàn'}><Table headers={['Report', 'Target', 'Severity', 'Status', 'Action']}>{[['R-2048', 'Game chat: Team Mission', 'High', 'Open'], ['R-2046', 'Game asset: Brain Quest', 'Normal', 'Assigned'], ['R-2041', 'Creator update', 'Normal', 'Open']].map(([id, target, severity, status]) => <tr key={id}><td>#{id}</td><td>{tr(target)}</td><td><StatusPill status={severity} /></td><td>{tr(status)}</td><td><button className="button secondary small-button" onClick={() => notify('Đã mở hồ sơ báo cáo mẫu.')}>{tr("Review")}</button></td></tr>)}</Table></div></>}
 
           {view === 'projects' && <><div className="page-heading"><div><h1>{tr("Projects & Milestones")}</h1><p className="subheading">{tr("Xác minh bằng chứng theo version. Public showcase không có nghĩa là đã huy động vốn.")}</p></div><StatusPill status="Financial execution locked" /></div><div className="columns"><div className="panel"><PanelTitle title="Project: Brain Quest" extra="Public showcase" /><p className="muted">BrightPath Games · {locale === "en" ? "Current version" : "Phiên bản hiện tại"}: 0.5 Alpha</p><div className="milestone"><div className="milestone-top"><b>{locale === "en" ? "Milestone 02 · Learning loop alpha" : "Cột mốc 02 · Vòng lặp học tập alpha"}</b><StatusPill status={milestone} /></div><p>{locale === "en" ? "Acceptance: 3 learning objectives, progress save/load, educator test evidence." : "Tiêu chí: 3 mục tiêu học tập, lưu và tải tiến độ, bằng chứng thử nghiệm của nhà giáo dục."}</p><div className="progress"><span /></div><small>{locale === "en" ? "Evidence" : "Bằng chứng"}: alpha-build-0.5.zip · educator-test-summary.pdf</small><div className="decision-actions"><button className="button success" onClick={() => { setMilestone('Accepted'); record('milestone.accepted', 'milestone:M-02'); notify('Milestone accepted in demo. No disbursement.'); }}>{tr("Accept evidence")}</button><button className="button secondary" onClick={() => { setMilestone('Changes Requested'); record('milestone.changes_requested', 'milestone:M-02'); notify('Changes requested in demo.'); }}>{tr("Request changes")}</button></div></div><div className="notice">{tr("Milestone verification does not trigger payment or automatic disbursement.")}</div></div><div className="panel"><PanelTitle title="Version timeline" extra="Version-linked" />{[['v0.1 Prototype', 'Verified'], ['v0.5 Alpha', milestone], ['v0.9 Beta', 'Planned'], ['v1.0 Launch', 'Planned']].map(([version, state]) => <div className="timeline" key={version}><b>{version}</b><StatusPill status={state} /><small>{tr("Evidence and acceptance criteria linked to this version.")}</small></div>)}</div></div></>}
 
-          {view === 'audit' && <><PageTitle eyebrow="GOVERNANCE" title="Audit Log" subtitle="Nhật ký mô phỏng append-only. Bản MVP này lưu state tại client; production phải ghi audit ở backend." /><div className="panel"><Table headers={['Time', 'Actor', 'Action', 'Object', 'Result']}>{audit.map((entry, i) => <tr key={i}><td>{entry.time}</td><td>{entry.actor}</td><td>{entry.action}</td><td>{entry.target}</td><td><StatusPill status={entry.result} /></td></tr>)}</Table></div></>}
+          {view === 'audit' && <><PageTitle eyebrow="GOVERNANCE" title="Audit Log" subtitle="Nhật ký mô phỏng append-only. Bản MVP này lưu state tại client; production phải ghi audit ở backend." /><div className="panel" role="region" tabIndex={0} aria-label={locale === 'en' ? 'Audit log table' : 'Bảng nhật ký kiểm toán'}><Table headers={['Time', 'Actor', 'Action', 'Object', 'Result']}>{audit.map((entry, i) => <tr key={i}><td>{entry.time}</td><td>{entry.actor}</td><td>{entry.action}</td><td>{entry.target}</td><td><StatusPill status={entry.result} /></td></tr>)}</Table></div></>}
 
           {view === 'settings' && <><PageTitle eyebrow="PLATFORM CONTROLS" title="Settings & Feature Flags" subtitle="Các cờ nhạy cảm chỉ đọc trong prototype; không có thao tác bật funding." /><div className="panel"><Control label="launchpad.funding_execution" detail="Locked by deployment and database policy for MVP" value="DISABLED" /><Control label="launchpad.interest_registration" detail="Non-binding interest only" value="ENABLED" good /><Control label="loyalty.server_authoritative_xp" detail="Client cannot assign XP" value="ENABLED" good /><Control label="curation.two_person_publish" detail="Review and publish use separate permissions" value="ENABLED" good /></div></>}
         </div>
@@ -412,6 +425,7 @@ function AdminContent({ locale }: { locale: Locale }) {
         .stat,.panel{background:var(--color-paper-hi);border:1px solid var(--color-rule);border-radius:3px;box-shadow:none}
         .panel-title h2,.milestone-top b,.timeline b{font-family:var(--font-display);font-size:19px;font-weight:400}
         .button{border-radius:3px;border:1px solid var(--color-ink)}
+        .button:disabled,.queue-row:disabled{opacity:.6;cursor:not-allowed}
         .button.primary{background:var(--color-accent);color:var(--color-accent-ink)}
         .button.success{background:var(--color-success-ink);color:var(--color-paper-hi)}
         .button.secondary{background:var(--color-paper-2);color:var(--color-ink)}
@@ -430,7 +444,7 @@ function AdminContent({ locale }: { locale: Locale }) {
         .pill.green{background:var(--color-success-bg);color:var(--color-success-ink)}
         .pill.red{background:var(--color-danger-bg);color:var(--color-danger-ink)}
         .pill.blue,.pill.amber{background:var(--color-paper-2);color:var(--color-ink)}
-        .nav-item:focus-visible,.button:focus-visible,.queue-row:focus-visible{outline:2px solid var(--color-focus);outline-offset:3px}
+        .nav-item:focus-visible,.button:focus-visible,.queue-row:focus-visible,.panel[tabindex]:focus-visible{outline:2px solid var(--color-focus);outline-offset:3px}
         @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 
         .admin-menu-toggle { display: none; }
@@ -463,9 +477,9 @@ function PanelTitle({ title, extra }: { title: string; extra: string }) {
   const tr = useAdminText();
   return <div className="panel-title"><h2>{tr(title)}</h2><span>{tr(extra)}</span></div>;
 }
-function QueueRow({ item, demo, selected, onClick }: { item: Submission; demo: boolean; selected?: boolean; onClick: () => void }) {
+function QueueRow({ item, demo, selected, disabled, onClick }: { item: Submission; demo: boolean; selected?: boolean; disabled: boolean; onClick: () => void }) {
   const tr = useAdminText();
-  return <button type="button" className={selected ? 'queue-row selected' : 'queue-row'} aria-current={selected ? 'true' : undefined} onClick={onClick}><span className="thumb" aria-hidden="true">{item.title.split(' ').map((part) => part[0]).join('').slice(0, 2)}</span><span><span className="queue-name">{item.title}</span><span className="queue-meta">{item.studio} · {demo ? tr(item.subject) : item.subject}<br />{item.id}</span></span><StatusPill status={item.status} /></button>;
+  return <button type="button" className={selected ? 'queue-row selected' : 'queue-row'} aria-current={selected ? 'true' : undefined} disabled={disabled} onClick={onClick}><span className="thumb" aria-hidden="true">{item.title.split(' ').map((part) => part[0]).join('').slice(0, 2)}</span><span><span className="queue-name">{item.title}</span><span className="queue-meta">{item.studio} · {demo ? tr(item.subject) : item.subject}<br />{item.id}</span></span><StatusPill status={item.status} /></button>;
 }
 function Control({ label, detail, value, good = false }: { label: string; detail: string; value: string; good?: boolean }) {
   const tr = useAdminText();

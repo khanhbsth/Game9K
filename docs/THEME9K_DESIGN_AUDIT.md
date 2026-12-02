@@ -94,3 +94,8 @@ Báo cáo này không thay đổi giao diện hay tuyên bố hệ thống đã 
 - Đã chạy Theme9K commit `d0c87b1ae5a438892e1b674ded4a7c2ef1b2d9aa` với `--scope page --genre playful --render`, lần lượt cho `globals.css`, mã trang tương ứng và `site-header.tsx`. Render local ở tiếng Việt, build dùng font dự phòng: Passport chưa đăng nhập, Launchpad trạng thái rỗng và Creator Studio chưa mở gửi hồ sơ. Không kiểm tra nội dung API thực, Passport đã đăng nhập hay font production.
 - Kết quả: Passport **0 FAIL, 92 REFLEX, 8 WARN**; Launchpad **0 FAIL, 94 REFLEX, 9 WARN**; Creator Studio **0 FAIL, 93 REFLEX, 9 WARN**. Cả ba lệnh đều trả exit code 1; không suy ra tuân thủ đầy đủ từ số FAIL bằng 0. Mỗi báo cáo có 86 REFLEX gate 24b về khoảng cách ngoài thang 4px và 4 gate 38iii trên CSS chung, bao gồm các khai báo có thể đã bị ghi đè. Các mục khác chưa được phân loại hay waiver; lựa chọn `playful` cũng chưa khẳng định phù hợp với hướng editorial của sản phẩm.
 - Đã bổ sung nhãn tiếng Việt cho năm bước thẩm định Creator Studio. Chromium nạp tạm font Red Hat từ nguồn xác nhận nhãn VI/EN và không thấy tràn ngang tại 320, 375, 414, 768, 1024, 1280, 1440, 1920px. Không đại diện mọi trạng thái hoặc font production.
+
+### Cuộn bảng Admin bằng bàn phím
+
+- Đã thêm tên vùng song ngữ, điểm dừng Tab và focus outline cho ba vùng chứa bảng phê duyệt, báo cáo an toàn và nhật ký. Nội dung bảng và quyền thao tác không thay đổi.
+- Chromium với dữ liệu demo tại 320 và 375px, hai ngôn ngữ: Tab tới từng vùng, outline 2px và phím mũi tên phải cuộn được bảng; không phát hiện tràn ngang document. Kiểm tra thêm tại 1440px về focus và nhãn. Chưa kiểm tra bằng screen reader, dữ liệu thật hoặc các trình duyệt khác; build dùng font dự phòng.
