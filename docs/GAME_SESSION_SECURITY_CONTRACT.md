@@ -12,7 +12,7 @@ The repository now contains:
 - A source-controlled migration for `play_sessions` and `game_events`; it has **not** been applied to Supabase.
 - An SDK client contract that consumes the launch ticket once and keeps the event credential in memory only.
 
-The API endpoints are registered under `/v1/game-sessions`. Production use remains gated on migration reconciliation and exact environment configuration. Session issuance does not resolve a playable artifact URL and therefore does not itself enable iframe launch.
+The API endpoints are registered under `/v1/game-sessions`. Production use remains gated on migration reconciliation and exact environment configuration. Session issuance does not resolve a playable artifact URL and therefore does not itself enable iframe launch. CORS accepts only the configured player-shell origins and the exact origins in `GAME9K_ALLOWED_GAME_ORIGINS`.
 
 ## 2. Required trust boundaries
 
@@ -30,7 +30,7 @@ The API endpoints are registered under `/v1/game-sessions`. Production use remai
 
 - Create a `play_sessions` row in `created` state for the authenticated player and a published game version.
 - Generate a cryptographically random, high-entropy opaque launch secret. Store only a one-way digest for lookup/verification; never store or log the raw secret.
-- Persist a unique ticket identifier (`jti`), issue time, expiry, intended audience, and the bound session/origin context.
+- Persist a unique ticket digest, expiry, intended API audience, and the bound session/origin context. The raw ticket is returned once and is never stored.
 - Return the raw ticket only to the trusted player shell over TLS. Do not put it in a URL, analytics, client storage, or application logs.
 
 ### 3.2 Consume exactly once
