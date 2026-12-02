@@ -34,3 +34,11 @@ Báo cáo này không thay đổi giao diện hay tuyên bố hệ thống đã 
 - Bản build local được kiểm tra bằng font dự phòng do sandbox không truy cập được Google Fonts; cần kiểm tra lại với font production trước khi kết luận về bố cục.
 - Admin: bổ sung menu thu gọn có thể mở bằng bàn phím trên điện thoại thay cho việc ẩn toàn bộ điều hướng; loại bỏ chấm trạng thái trang trí và chỉnh màu chữ thông tin môi trường để dễ đọc trên nền sáng. Các thay đổi này chưa thay thế kiểm tra contrast toàn diện.
 - Kiểm tra Chromium với font dự phòng cho menu Admin ở cả hai ngôn ngữ tại 320, 375, 414, 768, 1024, 1280, 1440, 1920 px: có thể mở menu bằng Enter, chọn mục và không thấy tràn ngang ở các trường hợp kiểm tra. Cần kiểm tra lại với font production và các trạng thái dữ liệu thực.
+
+### Kiểm tra tiếp theo: contrast và font
+
+- Đã lấy các font biến thể Red Hat Display, Text và Mono từ `google/fonts` để **nạp tạm trong Chromium**, không thêm font vào repository. Đây là cùng họ font được cấu hình, nhưng không phải các tệp/subset Next.js sinh từ Google Fonts trên Vercel; không coi đây là xác minh deployment production.
+- Đã kiểm tra 112 tổ hợp gồm 7 trang (`/`, `/games`, `/passport`, `/launchpad`, `/creator`, `/login`, `/admin`), 2 ngôn ngữ và 8 độ rộng 320–1920 px: script không phát hiện tràn ngang document hoặc nhãn điều hướng công khai bị xuống dòng. Các trang game chi tiết và trạng thái dữ liệu API thực chưa được kiểm tra trong lượt này.
+- Axe `color-contrast` tại 375 và 1440 px phát hiện eyebrow màu cam của Admin có tỷ lệ 2.55:1. Đã bỏ các eyebrow trang trí của Admin và giữ mã hồ sơ trong nội dung thẩm định. Chạy lại trên 7 mục Admin với 2 ngôn ngữ: không còn lỗi tự động phát hiện; ở 1440 px axe đánh dấu 6 phần tử mỗi màn hình là **cần kiểm tra thủ công**, nên chưa thể kết luận đạt WCAG toàn diện.
+- Các trang công khai được kiểm tra tự động ở 375/1440 px trước thay đổi Admin: không có lỗi contrast được axe xác định, nhưng nhiều phần tử được đánh dấu cần kiểm tra thủ công. Trạng thái focus, disabled, lỗi và dữ liệu thực chưa được kiểm tra toàn diện.
+- Đã cập nhật tài liệu hệ thống thiết kế cho đúng họ Red Hat và cấu hình subset hiện tại. Theme9K `sloplint --render` và kiểm tra trực tiếp deployment production vẫn chưa được thực hiện.
