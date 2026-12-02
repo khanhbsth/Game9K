@@ -29,7 +29,8 @@ CREATE TABLE IF NOT EXISTS public.play_sessions (
     REFERENCES public.game_versions(game_version_id, game_id),
   CONSTRAINT play_sessions_ticket_consumption_consistency CHECK (
     (status = 'created' AND launch_ticket_consumed_at IS NULL AND event_token_hash IS NULL)
-    OR (status <> 'created' AND launch_ticket_consumed_at IS NOT NULL)
+    OR (status IN ('launched', 'completed') AND launch_ticket_consumed_at IS NOT NULL)
+    OR status IN ('abandoned', 'invalidated')
   ),
   CONSTRAINT play_sessions_event_credential_consistency CHECK (
     (event_token_hash IS NULL AND event_token_expires_at IS NULL)
