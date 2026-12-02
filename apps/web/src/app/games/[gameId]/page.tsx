@@ -52,13 +52,13 @@ export default async function GameDetailPage({ params }: { params: Promise<{ gam
   if (!game) notFound();
   return (
     <main className="shell">
-      <SiteHeader active="discover"><Link className="login-cta" href="/games">{locale === "en" ? "Game catalogue" : "← Danh mục game"}</Link></SiteHeader>
+      <SiteHeader active="discover"><Link className="login-cta" href="/games">{locale === "en" ? "Game catalogue" : "Danh mục game"}</Link></SiteHeader>
       <section className="game-detail-hero">
         
         <p className="game-card-kicker">{game.studio_name} · {locale === "en" ? "Version" : "Phiên bản"} {game.version_no}</p>
         <h1>{game.title}</h1>
         {game.summary && <p className="intro">{game.summary}</p>}
-        <Link className="login-cta" href={`/games/${game.game_id}/play`}>{locale === "en" ? "Check play availability" : "Kiểm tra khả năng chơi ↗"}</Link>
+        <Link className="login-cta" href={`/games/${game.game_id}/play`}>{locale === "en" ? "Check play availability" : "Kiểm tra khả năng chơi"}</Link>
       </section>
       {game.description && <section className="game-detail-section"><h2>{locale === "en" ? "About this game" : "Về trò chơi"}</h2><p>{game.description}</p></section>}
       <section className="game-detail-section">

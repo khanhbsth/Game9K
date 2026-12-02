@@ -16,7 +16,6 @@ export default async function LaunchpadPage() {
         <Link className="login-cta" href="/login">{locale === "en" ? "Sign in" : "Đăng nhập"}</Link>
       </SiteHeader>
       <section className="catalog-hero">
-        <p className="eyebrow">K3 · CREATE</p>
         <h1>Launchpad.</h1>
         <p className="intro">{locale === "en" ? "Follow educational game projects in development: versions, milestones and reviewed evidence." : "Theo dõi các dự án game giáo dục đang được phát triển: phiên bản, milestone và bằng chứng đã được thẩm định."}</p>
       </section>
