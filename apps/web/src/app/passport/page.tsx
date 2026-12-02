@@ -4,10 +4,10 @@ import Link from 'next/link';
 import { SiteHeader } from '@/components/site-header';
 import { createClient } from '@/lib/supabase/server';
 
-export const metadata: Metadata = {
-  title: 'Passport | GAME9K',
-  description: 'Passport ghi nhận tiến độ học tập, thành tựu và chuỗi ngày học của bạn trên GAME9K.',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  return locale === 'en' ? {"title": "Passport | GAME9K", "description": "Passport records your learning progress, achievements and streak on GAME9K."} : {"title": "Passport | GAME9K", "description": "Passport ghi nhận tiến độ học tập, thành tựu và chuỗi ngày học của bạn trên GAME9K."};
+}
 
 type AccountState = { signedIn: boolean; displayName: string | null; unavailable: boolean };
 

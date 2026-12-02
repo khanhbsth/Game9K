@@ -3,10 +3,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SiteHeader } from '@/components/site-header';
 
-export const metadata: Metadata = {
-  title: 'Khám phá game | GAME9K',
-  description: 'Khám phá các game giáo dục đã được GAME9K thẩm định và xuất bản.',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  return locale === 'en' ? {"title": "Explore games | GAME9K", "description": "Explore educational games reviewed and published by GAME9K."} : {"title": "Khám phá game | GAME9K", "description": "Khám phá các game giáo dục đã được GAME9K thẩm định và xuất bản."};
+}
 
 type Game = {
   game_id: string;

@@ -41,6 +41,19 @@ const english: Record<string, string> = {
 };
 export function AuthForm({ locale }: { locale: Locale }) {
   const t = (vi: string) => locale === 'en' ? (english[vi] ?? vi) : vi;
+  function authError(cause: unknown, fallback: string) {
+    if (cause instanceof Error && cause.message === 'Supabase Auth chưa được cấu hình.') return t(cause.message);
+    const code = typeof cause === 'object' && cause !== null && 'code' in cause ? String(cause.code) : '';
+    const messages: Record<string, [string, string]> = {
+      invalid_credentials: ['Email hoặc mật khẩu không đúng.', 'Invalid email or password.'],
+      email_not_confirmed: ['Vui lòng xác nhận email trước khi đăng nhập.', 'Please confirm your email before signing in.'],
+      user_already_exists: ['Tài khoản đã tồn tại.', 'This account already exists.'],
+      over_email_send_rate_limit: ['Bạn đã gửi quá nhiều email. Vui lòng thử lại sau.', 'Too many emails sent. Please try again later.'],
+      weak_password: ['Mật khẩu chưa đáp ứng yêu cầu bảo mật.', 'The password does not meet the security requirements.'],
+    };
+    const message = messages[code];
+    return message ? message[locale === 'en' ? 1 : 0] : t(fallback);
+  }
   const params = useSearchParams();
   const [mode, setMode] = useState<Mode>('password');
   const [email, setEmail] = useState('');
@@ -55,7 +68,7 @@ export function AuthForm({ locale }: { locale: Locale }) {
       supabase.auth.getUser().then(({ data }) => setUser(data.user));
       const { data } = supabase.auth.onAuthStateChange((_event, session) => setUser(session?.user ?? null));
       return () => data.subscription.unsubscribe();
-    } catch (cause) { setError(cause instanceof Error ? t(cause.message) : t("Không thể khởi tạo Supabase Auth.")); }
+    } catch (cause) { setError(authError(cause, "Không thể khởi tạo Supabase Auth.")); }
   }, []);
   useEffect(() => {
     if (params.get('error') === 'auth_callback') {
@@ -83,7 +96,7 @@ export function AuthForm({ locale }: { locale: Locale }) {
         if (error) throw error;
         setUser(data.user); window.location.assign('/');
       }
-    } catch (cause) { setError(cause instanceof Error ? t(cause.message) : t("Có lỗi xảy ra. Vui lòng thử lại.")); }
+    } catch (cause) { setError(authError(cause, "Có lỗi xảy ra. Vui lòng thử lại.")); }
     finally { setBusy(false); }
   }
   async function google() {
@@ -91,12 +104,12 @@ export function AuthForm({ locale }: { locale: Locale }) {
     try {
       const { error } = await createClient().auth.signInWithOAuth({ provider: 'google', options: { redirectTo: new URL('/auth/callback?next=/', window.location.origin).toString() } });
       if (error) throw error;
-    } catch (cause) { setError(cause instanceof Error ? t(cause.message) : t("Không thể bắt đầu đăng nhập Google.")); setBusy(false); }
+    } catch (cause) { setError(authError(cause, "Không thể bắt đầu đăng nhập Google.")); setBusy(false); }
   }
   async function signOut() {
     setBusy(true);
     try { const { error } = await createClient().auth.signOut(); if (error) throw error; setUser(null); setMessage(t("Bạn đã đăng xuất.")); }
-    catch (cause) { setError(cause instanceof Error ? t(cause.message) : t("Không thể đăng xuất.")); }
+    catch (cause) { setError(authError(cause, "Không thể đăng xuất.")); }
     finally { setBusy(false); }
   }
   if (user) return <aside className="auth-card"><p className="eyebrow">{t("ĐÃ ĐĂNG NHẬP")}</p><h2>{t("Chào mừng trở lại.")}</h2><p className="auth-muted">{t("Tài khoản đã được xác thực với Supabase Auth.")}</p><div className="account-chip"><span className="account-avatar">{(user.email?.[0] ?? 'G').toUpperCase()}</span><span><strong>{user.email}</strong><small>GAME9K account</small></span></div>{error && <p className="auth-error" role="alert">{error}</p>}<a className="auth-submit auth-link-button" href="/">{t("Vào GAME9K")}</a><button className="auth-secondary" onClick={signOut} disabled={busy}>{t("Đăng xuất")}</button>{message && <p className="auth-message" role="status">{message}</p>}</aside>;
