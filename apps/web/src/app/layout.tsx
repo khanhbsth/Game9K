@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { Red_Hat_Display, Red_Hat_Text, Red_Hat_Mono } from 'next/font/google';
 import './globals.css';
+import { getLocale } from '@/lib/i18n/server';
 
 const redHatDisplay = Red_Hat_Display({
   subsets: ['latin', 'latin-ext'],
@@ -26,9 +27,10 @@ const redHatMono = Red_Hat_Mono({
 
 export const metadata: Metadata = { title: 'GAME9K', description: 'Curated educational games and player passport' };
 
-export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+  const locale = await getLocale();
   return (
-    <html lang="vi" className={`${redHatDisplay.variable} ${redHatText.variable} ${redHatMono.variable}`}>
+    <html lang={locale} className={`${redHatDisplay.variable} ${redHatText.variable} ${redHatMono.variable}`}>
       <body>{children}</body>
     </html>
   );
