@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { SiteHeader } from '@/components/site-header';
 
 type Game = { game_id: string; title: string; summary: string | null; studio_name: string; version_no: string };
 
@@ -19,7 +20,7 @@ export default async function GamePlayPage({ params }: { params: Promise<{ gameI
 
   return (
     <main className="shell">
-      <header><Link className="brand" href="/">GAME9K</Link><Link className="login-cta" href={`/games/${game.game_id}`}>← Quay lại game</Link></header>
+      <SiteHeader active="discover"><Link className="login-cta" href={`/games/${game.game_id}`}>← Quay lại game</Link></SiteHeader>
       <section className="game-detail-hero">
         
         <p className="game-card-kicker">{game.studio_name} · Phiên bản {game.version_no}</p>

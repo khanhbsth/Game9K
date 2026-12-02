@@ -21,7 +21,7 @@ The source theme's sample farm, sample records, demo map canvas and signup flow 
 
 ## Application coverage
 
-The shared tokens and component styles apply to Home, Login, Catalog, Game Detail, Play Readiness and Admin CMS. Existing routes, API calls, authentication, review/publish permissions, launch readiness restrictions and funding hard-locks remain unchanged.
+The shared tokens and component styles apply to Home, Login, Catalog, Game Detail, Play Readiness, Passport, Launchpad, Creator Studio and Admin CMS. The shared site header carries the primary navigation (Khám phá, Passport, Launchpad, Creator Studio, Admin) on every public page; Admin CMS keeps its own sidebar. Existing routes, API calls, authentication, review/publish permissions, launch readiness restrictions and funding hard-locks remain unchanged.
 
 ## QA notes
 
