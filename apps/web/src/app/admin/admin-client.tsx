@@ -226,7 +226,7 @@ function AdminContent({ locale }: { locale: Locale }) {
   const tr = (value: string) => localize(locale, value);
   const [view, setView] = useState<View>('overview');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [items, setItems] = useState<Submission[]>(initial);
+  const [items, setItems] = useState<Submission[]>([]);
   const [selected, setSelected] = useState('S-908');
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
@@ -241,23 +241,33 @@ function AdminContent({ locale }: { locale: Locale }) {
   const [toast, setToast] = useState('');
   const [milestone, setMilestone] = useState('Under review');
   const [apiConnected, setApiConnected] = useState(false);
+  const [apiLoading, setApiLoading] = useState(true);
   const [mutationPending, setMutationPending] = useState(false);
   const [mutationLock] = useState(() => createSingleFlight(setMutationPending));
   const [apiMessage, setApiMessage] = useState('Đang kiểm tra kết nối API…');
 
   useEffect(() => {
     const controller = new AbortController();
+    setApiLoading(true);
+    setItems([]);
+    setApiMessage('Đang kiểm tra kết nối API…');
     adminApi<{ items: Array<Record<string, unknown>> }>('/submissions', { signal: controller.signal })
       .then(({ items }) => {
+        if (controller.signal.aborted) return;
         const mapped = items.map((row) => mapSubmission(row, locale));
         setItems(mapped);
         if (mapped[0]) { setSelected(mapped[0].id); setScores(mapped[0].scores); }
         setApiConnected(true);
         setApiMessage('Submissions loaded from API');
+        setApiLoading(false);
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
         setApiConnected(false);
+        setItems(initial);
+        setSelected(initial[0].id);
+        setScores(initial[0].scores);
+        setApiLoading(false);
         setApiMessage(error instanceof Error ? error.message : 'API unavailable; demo data shown.');
       });
     return () => controller.abort();
@@ -299,7 +309,17 @@ function AdminContent({ locale }: { locale: Locale }) {
         if (!started) return;
       } catch (error) { return notify(error instanceof Error ? error.message : 'Không lưu được review.'); }
     }
-    setItems((current) => current.map((item) => item.id === active.id ? { ...item, status, scores, reviewer: apiConnected ? 'reviewer.current' : 'reviewer.demo' } : item));
+    // A saved decision completes this draft. Require fresh scores and declarations
+    // for any subsequent review, but retain them when a request fails.
+    const emptyScores = [null, null, null, null, null];
+    setItems((current) => current.map((item) => item.id === active.id ? { ...item, status, scores: emptyScores, reviewer: apiConnected ? undefined : 'reviewer.demo' } : item));
+    setScores(emptyScores);
+    setChecks((current) => {
+      const remaining = { ...current };
+      checklist.forEach((_, index) => { delete remaining[`${active.id}-${index}`]; });
+      return remaining;
+    });
+    setNoConflict(false);
     record(`review.${action}`, `submission:${active.id}`);
     notify(apiConnected ? (locale === "en" ? `Decision saved for ${active.title}.` : `Đã lưu quyết định cho ${active.title}.`) : (locale === "en" ? `Demo decision saved for ${active.title}.` : `Đã lưu quyết định demo cho ${active.title}.`));
   }
@@ -355,13 +375,13 @@ function AdminContent({ locale }: { locale: Locale }) {
       <section className="main-area">
         <header className="topbar"><div className="breadcrumb">GAME9K <span>/</span> {tr(labels[view])}</div><div className="top-actions"><LanguageSwitch locale={locale} /><span className="role">{tr("REVIEWER VIEW")}</span><span className="avatar">AD</span></div></header>
         <div className="page-content">
-          <div className="notice" role="status">{apiConnected ? tr(apiMessage) : `${locale === "en" ? "DEMO MODE" : "CHẾ ĐỘ DEMO"} · ${tr(apiMessage)}`}</div>
+          <div className="notice" role="status">{apiLoading || apiConnected ? tr(apiMessage) : `${locale === "en" ? "DEMO MODE" : "CHẾ ĐỘ DEMO"} · ${tr(apiMessage)}`}</div>
           {mutationPending && <div className="notice" role="status">{locale === 'en' ? 'Saving changes…' : 'Đang lưu thay đổi…'}</div>}
           {['overview', 'safety', 'projects', 'audit', 'settings'].includes(view) && <div className="notice">{tr("Prototype data: safety reports, milestones, audit events and governance controls are simulated, even when submissions use the API.")}</div>}
           {view === 'overview' && <>
             <div className="page-heading"><div><h1>{tr("Good evening, Admin")}</h1><p className="subheading">{tr("Tình trạng kiểm duyệt, an toàn cộng đồng và Launchpad.")}</p></div><button className="button primary" onClick={() => setView('reviews')}>{tr("Open review queue")}</button></div>
             <div className="stats">
-              <Stat label="Pending submissions" value={String(items.filter((x) => x.status === 'In Review' || x.status === 'Changes Requested').length).padStart(2, '0')} note="Needs reviewer action" />
+              <Stat label="Pending submissions" value={apiLoading ? '–' : String(items.filter((x) => x.status === 'In Review' || x.status === 'Changes Requested').length).padStart(2, '0')} note="Needs reviewer action" />
               <Stat label="Safety reports" value="03" note="1 high severity" />
               <Stat label="Milestones to review" value="04" note="2 due this week" />
               <Stat label="Funding execution" value="LOCKED" note="MVP policy enforced" alert />
@@ -376,7 +396,7 @@ function AdminContent({ locale }: { locale: Locale }) {
             <div className="page-heading"><div><h1>{tr("Game Review Queue")}</h1><p className="subheading">{tr("Đánh giá chất lượng giáo dục, trải nghiệm, quyền IP và an toàn trước khi xuất bản.")}</p></div><StatusPill status="Reviewer workspace" /></div>
             <div className="columns review-columns">
               <div className="panel"><div className="toolbar"><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("Search game or studio…")} aria-label={tr("Search submissions")} /><select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={tr("Filter status")}><option value="all">{tr("All statuses")}</option><option value="In Review">{tr("In Review")}</option><option value="Changes Requested">{tr("Changes Requested")}</option><option value="Approved">{tr("Approved")}</option><option value="Published">{tr("Published")}</option></select></div>
-                <div className="queue">{filtered.map((item) => <QueueRow key={item.id} item={item} demo={!apiConnected} disabled={mutationPending} selected={item.id === selected} onClick={() => selectItem(item)} />)}{filtered.length === 0 && <p className="empty">{tr("No submissions match this filter.")}</p>}</div>
+                <div className="queue">{filtered.map((item) => <QueueRow key={item.id} item={item} demo={!apiConnected} disabled={mutationPending} selected={item.id === selected} onClick={() => selectItem(item)} />)}{!apiLoading && filtered.length === 0 && <p className="empty">{tr("No submissions match this filter.")}</p>}</div>
               </div>
               <div className="panel workbench">
                 {active ? <><div className="workbench-title"><div><h2>{active.title}</h2><p className="muted">{active.id}</p><p className="muted">{active.studio} · {active.age} · {apiConnected ? active.subject : tr(active.subject)}</p></div><StatusPill status={active.status} /></div>
@@ -391,12 +411,12 @@ function AdminContent({ locale }: { locale: Locale }) {
                   <label className="conflict"><input type="checkbox" disabled={reviewDisabled} checked={noConflict} onChange={(e) => setNoConflict(e.target.checked)} /> {tr("Tôi xác nhận không có xung đột lợi ích với studio/dự án này.")}</label>
                   <div className="decision-actions"><button className="button success" disabled={reviewDisabled} onClick={() => decide('accept')}>{tr("Accept")}</button><button className="button secondary" disabled={reviewDisabled} onClick={() => decide('changes')}>{tr("Request changes")}</button><button className="button danger" disabled={reviewDisabled} onClick={() => decide('reject')}>{tr("Reject")}</button></div>
                   <p className="footnote">{apiConnected ? (locale === "en" ? "Decisions are submitted to the API." : "Quyết định được gửi tới API.") : tr("Quyết định chỉ thay đổi dữ liệu demo trong trình duyệt; chưa gọi API.")}</p>
-                </> : <p className="empty">{tr("Select a submission.")}</p>}
+                </> : !apiLoading && <p className="empty">{tr("Select a submission.")}</p>}
               </div>
             </div>
           </>}
 
-          {view === 'publishing' && <><PageTitle eyebrow="CURATION / SECOND-LEVEL CONTROL" title="Publish Approval" subtitle="Chỉ approver độc lập mới được đưa phiên bản đã duyệt vào catalog. Reviewer và creator không thể tự publish." /><div className="panel" role="region" tabIndex={0} aria-label={locale === 'en' ? 'Publication approvals table' : 'Bảng phê duyệt xuất bản'}><div className="notice">{tr("MVP demo: production cần kiểm tra user ID, role và scope ở backend; không cho phép self-approval.")}</div><Table headers={['Submission', 'Studio', 'Reviewer', 'Review status', 'Publish action']}>{items.filter((x) => x.status === 'Approved').map((item) => <tr key={item.id}><td><b>{item.title}</b><small>{item.id}</small></td><td>{item.studio}</td><td>{item.reviewer ?? 'reviewer.demo'}</td><td><StatusPill status={item.status} /></td><td><button className="button success small-button" disabled={mutationPending} onClick={() => publish(item)}>{tr("Publish version")}</button></td></tr>)}</Table>{items.every((x) => x.status !== 'Approved') && <p className="empty">{tr("No approved submissions waiting for publication.")}</p>}</div></>}
+          {view === 'publishing' && <><PageTitle eyebrow="CURATION / SECOND-LEVEL CONTROL" title="Publish Approval" subtitle="Chỉ approver độc lập mới được đưa phiên bản đã duyệt vào catalog. Reviewer và creator không thể tự publish." /><div className="panel" role="region" tabIndex={0} aria-label={locale === 'en' ? 'Publication approvals table' : 'Bảng phê duyệt xuất bản'}><div className="notice">{tr("MVP demo: production cần kiểm tra user ID, role và scope ở backend; không cho phép self-approval.")}</div><Table headers={['Submission', 'Studio', 'Reviewer', 'Review status', 'Publish action']}>{items.filter((x) => x.status === 'Approved').map((item) => <tr key={item.id}><td><b>{item.title}</b><small>{item.id}</small></td><td>{item.studio}</td><td>{item.reviewer ?? (apiConnected ? (locale === 'en' ? 'Not available' : 'Chưa có thông tin') : 'reviewer.demo')}</td><td><StatusPill status={item.status} /></td><td><button className="button success small-button" disabled={mutationPending} onClick={() => publish(item)}>{tr("Publish version")}</button></td></tr>)}</Table>{!apiLoading && items.every((x) => x.status !== 'Approved') && <p className="empty">{tr("No approved submissions waiting for publication.")}</p>}</div></>}
 
           {view === 'safety' && <><PageTitle eyebrow="TRUST & SAFETY" title="Reports & Safety" subtitle="Tiếp nhận, phân loại, xử lý và lưu vết các báo cáo." /><div className="panel" role="region" tabIndex={0} aria-label={locale === 'en' ? 'Safety reports table' : 'Bảng báo cáo an toàn'}><Table headers={['Report', 'Target', 'Severity', 'Status', 'Action']}>{[['R-2048', 'Game chat: Team Mission', 'High', 'Open'], ['R-2046', 'Game asset: Brain Quest', 'Normal', 'Assigned'], ['R-2041', 'Creator update', 'Normal', 'Open']].map(([id, target, severity, status]) => <tr key={id}><td>#{id}</td><td>{tr(target)}</td><td><StatusPill status={severity} /></td><td>{tr(status)}</td><td><button className="button secondary small-button" onClick={() => notify('Đã mở hồ sơ báo cáo mẫu.')}>{tr("Review")}</button></td></tr>)}</Table></div></>}
 
