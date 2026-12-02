@@ -24,9 +24,13 @@ export async function loadGame(gameId: string): Promise<GameResult> {
     });
     if (response.status === 404) return { status: 'not-found' };
     if (!response.ok) return { status: 'unavailable' };
-    const payload = await response.json() as { game: Game };
-    if (!payload.game || typeof payload.game !== 'object') return { status: 'unavailable' };
-    return { status: 'found', game: payload.game };
+    const payload = await response.json() as { game?: Game } | null;
+    const game = payload?.game;
+    if (!game || typeof game !== 'object' || typeof game.game_id !== 'string' || game.game_id.toLowerCase() !== gameId.toLowerCase() ||
+        typeof game.title !== 'string' || typeof game.studio_name !== 'string' || typeof game.version_no !== 'string' ||
+        (game.summary !== null && typeof game.summary !== 'string') ||
+        (game.description !== null && typeof game.description !== 'string')) return { status: 'unavailable' };
+    return { status: 'found', game };
   } catch {
     return { status: 'unavailable' };
   }

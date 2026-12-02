@@ -9,11 +9,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const pipeline = [
-  { code: '01', title: 'Submission', detail: 'Creator cung cấp game, build, mục tiêu học tập và quyền nội dung.' },
-  { code: '02', title: 'Screening', detail: 'Kiểm tra hồ sơ, nhóm tuổi, quyền sở hữu và nội dung.' },
-  { code: '03', title: 'Expert Review', detail: 'Đánh giá giáo dục, an toàn, trải nghiệm và kỹ thuật.' },
-  { code: '04', title: 'Approval', detail: 'Phê duyệt hoặc yêu cầu chỉnh sửa kèm checklist.' },
-  { code: '05', title: 'Published', detail: 'Đưa game vào danh mục và theo dõi chất lượng định kỳ.' },
+  { code: '01', title: 'Submission', titleVi: 'Gửi hồ sơ', detail: 'Creator cung cấp game, build, mục tiêu học tập và quyền nội dung.' },
+  { code: '02', title: 'Screening', titleVi: 'Sàng lọc', detail: 'Kiểm tra hồ sơ, nhóm tuổi, quyền sở hữu và nội dung.' },
+  { code: '03', title: 'Expert Review', titleVi: 'Thẩm định chuyên môn', detail: 'Đánh giá giáo dục, an toàn, trải nghiệm và kỹ thuật.' },
+  { code: '04', title: 'Approval', titleVi: 'Phê duyệt', detail: 'Phê duyệt hoặc yêu cầu chỉnh sửa kèm checklist.' },
+  { code: '05', title: 'Published', titleVi: 'Xuất bản', detail: 'Đưa game vào danh mục và theo dõi chất lượng định kỳ.' },
 ];
 
 const pipelineEnglish: Record<string, string> = { "01": "The creator provides the game, build, learning goals and content rights.", "02": "Check the submission, age group, ownership and content.", "03": "Assess educational value, safety, experience and technical quality.", "04": "Approve or request changes with a checklist.", "05": "Publish the game in the catalogue and monitor its quality regularly." };
@@ -38,7 +38,7 @@ export default async function CreatorPage() {
         {pipeline.map((step) => (
           <div className="index-row" key={step.code}>
             <span className="index-code">{step.code}</span>
-            <strong>{step.title}</strong>
+            <strong>{locale === "en" ? step.title : step.titleVi}</strong>
             <span>{locale === "en" ? pipelineEnglish[step.code] : step.detail}</span>
           </div>
         ))}

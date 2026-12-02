@@ -2,28 +2,12 @@ import { getLocale } from '@/lib/i18n/server';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SiteHeader } from '@/components/site-header';
+import { loadCatalog } from './catalog-data';
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
   return locale === 'en' ? {"title": "Explore games | GAME9K", "description": "Explore educational games reviewed and published by GAME9K."} : {"title": "Khám phá game | GAME9K", "description": "Khám phá các game giáo dục đã được GAME9K thẩm định và xuất bản."};
 }
-
-type Game = {
-  game_id: string;
-  title: string;
-  summary: string | null;
-  audience: unknown;
-  learning_goals: unknown;
-  subject_tags: unknown;
-  studio_name: string;
-  version_no: string;
-  published_at: string | null;
-};
-type SubjectFacet = { subject: string; game_count: number };
-type CatalogResponse = {
-  items: Game[];
-  pagination: { page: number; page_size: number; total: number; total_pages: number };
-};
 
 function values(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
@@ -42,40 +26,10 @@ export default async function GamesPage({
   const pageParam = typeof params.page === 'string' ? params.page : '';
   const page = /^\d+$/.test(pageParam) ? Math.max(1, Number(pageParam)) : 1;
   const sort = params.sort === 'title_asc' ? 'title_asc' : 'newest';
-  const apiBase = process.env.NEXT_PUBLIC_GAME9K_API_URL?.replace(/\/$/, '');
-  let data: CatalogResponse | null = null;
-  let unavailable = false;
-  let subjects: SubjectFacet[] = [];
-  let subjectsUnavailable = false;
-
-  if (apiBase) {
-    try {
-      const url = new URL(`${apiBase}/v1/catalog/games`);
-      if (q) url.searchParams.set('q', q);
-      if (subject) url.searchParams.set('subject', subject);
-      url.searchParams.set('page', String(page));
-      url.searchParams.set('page_size', '20');
-      url.searchParams.set('sort', sort);
-      const [catalogResult, facetsResult] = await Promise.allSettled([
-        fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(5000) }),
-        fetch(new URL(`${apiBase}/v1/catalog/games/subjects`), { cache: 'no-store', signal: AbortSignal.timeout(5000) }),
-      ]);
-      if (catalogResult.status !== 'fulfilled' || !catalogResult.value.ok) throw new Error('Catalog API unavailable');
-      data = await catalogResult.value.json() as CatalogResponse;
-      try {
-        if (facetsResult.status !== 'fulfilled' || !facetsResult.value.ok) throw new Error('Subject filters unavailable');
-        const facets = await facetsResult.value.json() as { items: SubjectFacet[] };
-        if (!Array.isArray(facets.items)) throw new Error('Invalid subject filters');
-        subjects = facets.items;
-      } catch {
-        subjectsUnavailable = true;
-      }
-    } catch {
-      unavailable = true;
-    }
-  } else {
-    unavailable = true;
-  }
+  const { data, unavailable, subjects, subjectsUnavailable } = await loadCatalog(
+    process.env.NEXT_PUBLIC_GAME9K_API_URL,
+    { q, subject, page, sort },
+  );
 
   return (
     <main className="shell">

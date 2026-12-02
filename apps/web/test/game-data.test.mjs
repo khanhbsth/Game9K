@@ -18,12 +18,15 @@ test('game lookup distinguishes missing games from service failures', async () =
     assert.equal((await loadGame(id)).status, 'unavailable');
     globalThis.fetch = async () => { throw new Error('network'); };
     assert.equal((await loadGame(id)).status, 'unavailable');
-    globalThis.fetch = async () => Response.json({ game: { title: 'API title' } });
+    const game = { game_id: id, title: 'API title', studio_name: 'Studio', version_no: '1', summary: null, description: null };
+    globalThis.fetch = async () => Response.json({ game });
     const found = await loadGame(id);
     assert.equal(found.status, 'found');
-    assert.equal(found.game.title, 'API title');
-    globalThis.fetch = async () => Response.json({});
-    assert.equal((await loadGame(id)).status, 'unavailable');
+    assert.deepEqual(found.game, game);
+    for (const bad of [{}, null, { game: { title: 'API title' } }, { game: { ...game, game_id: '22222222-2222-4222-8222-222222222222' } }, { game: { ...game, description: { bad: true } } }]) {
+      globalThis.fetch = async () => Response.json(bad);
+      assert.equal((await loadGame(id)).status, 'unavailable');
+    }
   } finally {
     globalThis.fetch = originalFetch;
     if (originalBase === undefined) delete process.env.NEXT_PUBLIC_GAME9K_API_URL;
