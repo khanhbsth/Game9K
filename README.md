@@ -12,6 +12,12 @@ This repository contains the current product specifications, technical blueprint
 - `migrations/` — PostgreSQL schema and additive integrity hardening migrations.
 - `sdk/` — TypeScript browser Game SDK and integration example.
 
+## Prototype preview
+
+The interactive Admin CMS prototype is published to GitHub Pages from `main` by [`.github/workflows/static.yml`](.github/workflows/static.yml): <https://khanhbsth.github.io/Game9K/>.
+
+Only the contents of `prototype/` are published. The preview runs on local mock data in the browser and is not a deployed production service.
+
 ## Start here
 
 1. [Product Blueprint](docs/PRODUCT_BLUEPRINT.md)
