@@ -8,7 +8,11 @@ import { mapSubmission, type Submission, type Status } from './submission-mappin
 import { createContext, useContext } from 'react';
 
 const adminVi: Record<string, string> = {
-  "STAGING ENVIRONMENT": "MÔI TRƯỜNG THỬ NGHIỆM",
+  "ENVIRONMENT NOT VERIFIED": "MÔI TRƯỜNG CHƯA XÁC MINH",
+  "Demo policy: funding execution locked": "Chính sách demo: giải ngân bị khóa",
+  "MVP · Mixed data sources": "MVP · Nguồn dữ liệu hỗn hợp",
+  "Submissions loaded from API": "Hồ sơ game tải từ API",
+  "Prototype data: safety reports, milestones, audit events and governance controls are simulated, even when submissions use the API.": "Dữ liệu mẫu: báo cáo an toàn, cột mốc, nhật ký và kiểm soát quản trị được mô phỏng, kể cả khi hồ sơ game dùng API.",
   "Project: Brain Quest": "Dự án: Brain Quest",
   "Science · Biology": "Khoa học · Sinh học",
   "Technology · Coding": "Công nghệ · Lập trình",
@@ -238,7 +242,7 @@ function AdminContent({ locale }: { locale: Locale }) {
         setItems(mapped);
         if (mapped[0]) { setSelected(mapped[0].id); setScores(mapped[0].scores); }
         setApiConnected(true);
-        setApiMessage('Connected · data loaded from API');
+        setApiMessage('Submissions loaded from API');
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
@@ -305,7 +309,7 @@ function AdminContent({ locale }: { locale: Locale }) {
     <main className="admin-shell">
       <aside className="sidebar">
         <a className="brand" href="/"><span className="brand-mark">G9</span><span>GAME9K<small>{tr("CONTROL CENTER")}</small></span></a>
-        <div className="env">{tr("STAGING ENVIRONMENT")}<strong>{tr("Funding execution: LOCKED")}</strong></div>
+        <div className="env">{tr("ENVIRONMENT NOT VERIFIED")}<strong>{tr("Demo policy: funding execution locked")}</strong></div>
         <button type="button" className="admin-menu-toggle" aria-controls="admin-navigation" aria-expanded={mobileNavOpen} onClick={() => setMobileNavOpen(!mobileNavOpen)}>
           {locale === 'en' ? 'Admin menu' : 'Menu quản trị'}
         </button>
@@ -321,13 +325,14 @@ function AdminContent({ locale }: { locale: Locale }) {
           </div>
         ))}
         </nav>
-        <div className="sidebar-foot">GAME9K Admin CMS<br />{tr("MVP · Local demo data")}</div>
+        <div className="sidebar-foot">GAME9K Admin CMS<br />{tr("MVP · Mixed data sources")}</div>
       </aside>
 
       <section className="main-area">
         <header className="topbar"><div className="breadcrumb">GAME9K <span>/</span> {tr(labels[view])}</div><div className="top-actions"><LanguageSwitch locale={locale} /><span className="role">{tr("REVIEWER VIEW")}</span><span className="avatar">AD</span></div></header>
         <div className="page-content">
           <div className="notice" role="status">{apiConnected ? tr(apiMessage) : `${locale === "en" ? "DEMO MODE" : "CHẾ ĐỘ DEMO"} · ${tr(apiMessage)}`}</div>
+          {['overview', 'safety', 'projects', 'audit', 'settings'].includes(view) && <div className="notice">{tr("Prototype data: safety reports, milestones, audit events and governance controls are simulated, even when submissions use the API.")}</div>}
           {view === 'overview' && <>
             <div className="page-heading"><div><h1>{tr("Good evening, Admin")}</h1><p className="subheading">{tr("Tình trạng kiểm duyệt, an toàn cộng đồng và Launchpad.")}</p></div><button className="button primary" onClick={() => setView('reviews')}>{tr("Open review queue")}</button></div>
             <div className="stats">
