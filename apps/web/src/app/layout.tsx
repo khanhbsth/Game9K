@@ -4,21 +4,21 @@ import { Red_Hat_Display, Red_Hat_Text, Red_Hat_Mono } from 'next/font/google';
 import './globals.css';
 
 const redHatDisplay = Red_Hat_Display({
-  subsets: ['latin', 'latin-ext', 'vietnamese'],
-  weight: '400 900',
+  subsets: ['latin', 'latin-ext'],
+  weight: ['400', '500', '600', '700', '800', '900'],
   display: 'swap',
   variable: '--font-red-hat-display',
 });
 
 const redHatText = Red_Hat_Text({
-  subsets: ['latin', 'latin-ext', 'vietnamese'],
+  subsets: ['latin', 'latin-ext'],
   weight: ['400', '500', '600', '700'],
   display: 'swap',
   variable: '--font-red-hat-text',
 });
 
 const redHatMono = Red_Hat_Mono({
-  subsets: ['latin', 'latin-ext', 'vietnamese'],
+  subsets: ['latin', 'latin-ext'],
   weight: ['400', '500', '600'],
   display: 'swap',
   variable: '--font-red-hat-mono',
