@@ -389,3 +389,9 @@ footer { border-color: var(--color-rule); color: var(--color-muted); font-size: 
 .language-switch { display: inline-flex; align-items: center; gap: var(--space-3xs); white-space: nowrap; }
 .language-switch button { min-height: 44px; padding: 0 var(--space-xs); border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--color-muted); font: inherit; font-size: 12px; cursor: pointer; }
 .language-switch button[aria-pressed="true"] { color: var(--color-ink); border-bottom-color: var(--color-accent); font-weight: 700; }
+
+/* A restrained pressed state provides feedback without overriding keyboard focus. */
+.primary:not(:disabled):active, .login-cta:active, .google-button:not(:disabled):active, .auth-submit:not(:disabled):active, .auth-secondary:not(:disabled):active, .button:not(:disabled):active { transform: translateY(1px); }
+@media (prefers-reduced-motion: reduce) {
+  .primary:hover, .auth-submit:hover, .primary:not(:disabled):active, .login-cta:active, .google-button:not(:disabled):active, .auth-submit:not(:disabled):active, .auth-secondary:not(:disabled):active, .button:not(:disabled):active { transform: none; }
+}
