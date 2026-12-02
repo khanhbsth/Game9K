@@ -1,6 +1,6 @@
 # Game Session Launch and Event Security Contract
 
-**Status:** Engineering contract proposal; not an implementation or production-readiness claim.  
+**Status:** Runtime API/schema MVP implemented in source control; production readiness and actual game launch remain gated on migration reconciliation, environment configuration, and a verified artifact URL contract.  
 **Scope:** G9K-008 launch tickets, G9K-009 SDK events, and G9K-010 replay/sequence controls.
 
 ## 1. Current implementation gap
@@ -47,7 +47,7 @@ The SDK/backend protocol is now separated: the SDK sends the **single-use launch
 - Never log the credential. Redact Authorization headers in application, proxy, tracing, and error telemetry.
 - Do not silently fall back to the original launch ticket if exchange fails.
 
-**Configuration decision required:** product/security owners must approve the launch-ticket TTL, event-credential TTL, signing or opaque-token strategy, and key rotation/revocation operations before implementation. This document intentionally does not invent numeric TTLs or production origin lists.
+**Approved MVP configuration:** launch ticket 5 minutes; session-event credential 60 minutes; one active session per player; 30-minute inactivity timeout; 16 KiB maximum event packet; 30 events per minute per session. Credentials are 256-bit cryptographically random opaque values; only SHA-256 digests are persisted. The API fails closed unless `GAME9K_ALLOWED_GAME_ORIGINS` and `GAME9K_API_BASE_URL` are configured. `GAME9K_ALLOWED_GAME_ORIGINS` is a comma-separated list of exact HTTPS origins; the approved production game origin is `https://games.game9k.com`.
 
 ### 3.4 SDK wire contract
 
