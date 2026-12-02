@@ -1,15 +1,24 @@
 import { Module } from '@nestjs/common';
-import { HealthController } from './health.controller';
-import { MeController } from './me.controller';
-import { OidcAuthGuard } from './security/oidc-auth.guard';
-import { RoleManagementController } from './security/role-management.controller';
-import { RolesGuard } from './security/roles.guard';
-import { RoleManagementService } from './security/role-management.service';
-import { RolesAuthorizationService } from './security/roles-authorization.service';
-import { UserProvisioningService } from './users/user-provisioning.service';
-
+import { AdminCurationController } from './admin-curation.controller.js';
+import { GuardianLinksController } from './guardians/guardian-links.controller.js';
+import { GuardianLinksService } from './guardians/guardian-links.service.js';
+import { PrivacyConsentsController } from './privacy/privacy-consents.controller.js';
+import { PrivacyConsentsService } from './privacy/privacy-consents.service.js';
+import { HealthController } from './health.controller.js';
+import { GameCatalogController } from './game-catalog.controller.js';
+import { GameSessionsController } from './game-sessions.controller.js';
+import { GameSessionsService } from './game-sessions.service.js';
+import { MeController } from './me.controller.js';
+import { OidcAuthGuard } from './security/oidc-auth.guard.js';
+import { RoleManagementController } from './security/role-management.controller.js';
+import { RolesGuard } from './security/roles.guard.js';
+import { RoleManagementService } from './security/role-management.service.js';
+import { RolesAuthorizationService } from './security/roles-authorization.service.js';
+import { UserProvisioningService } from './users/user-provisioning.service.js';
 @Module({
-  controllers: [HealthController, MeController, RoleManagementController],
-  providers: [OidcAuthGuard, RolesGuard, RolesAuthorizationService, RoleManagementService, UserProvisioningService],
+  controllers: [HealthController, GameCatalogController, GameSessionsController, MeController,
+    RoleManagementController, AdminCurationController, GuardianLinksController, PrivacyConsentsController],
+  providers: [OidcAuthGuard, RolesGuard, RolesAuthorizationService, RoleManagementService,
+    UserProvisioningService, GuardianLinksService, PrivacyConsentsService, GameSessionsService],
 })
 export class AppModule {}

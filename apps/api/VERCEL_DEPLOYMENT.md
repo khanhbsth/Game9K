@@ -35,6 +35,8 @@ The API validates bearer access tokens by calling Supabase Auth's
 user's token in `Authorization`. This works with both legacy HS256 and
 asymmetric signing keys without exposing or storing the JWT signing secret.
 The API fails closed if Auth cannot validate the token or is unavailable.
+User-editable metadata is used only for a display name, never for roles or
+authorization decisions.
 
 ## Web project
 

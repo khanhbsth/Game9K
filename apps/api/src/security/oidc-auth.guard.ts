@@ -24,10 +24,13 @@ export class OidcAuthGuard implements CanActivate {
     }
 
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
-    const authorization = request.headers.authorization;
-    const match = authorization?.match(/^Bearer\\s+(.+)$/i);
-    const accessToken = match?.[1]?.trim();
-    if (!accessToken) throw new UnauthorizedException('Bearer token required.');
+    const authorization = request.headers.authorization?.trim() ?? '';
+    const separator = authorization.indexOf(' ');
+    const scheme = separator > 0 ? authorization.slice(0, separator) : '';
+    const accessToken = separator > 0 ? authorization.slice(separator + 1).trim() : '';
+    if (scheme.toLowerCase() !== 'bearer' || !accessToken || accessToken.includes(' ')) {
+      throw new UnauthorizedException('Bearer token required.');
+    }
 
     let authUrl: URL;
     try {
@@ -47,7 +50,7 @@ export class OidcAuthGuard implements CanActivate {
         method: 'GET',
         headers: {
           apikey: this.publishableKey,
-          Authorization: `Bearer ${accessToken}`,
+          Authorization: 'Bearer ' + accessToken,
           Accept: 'application/json',
         },
         signal: AbortSignal.timeout(5000),
@@ -77,7 +80,7 @@ export class OidcAuthGuard implements CanActivate {
     const displayName = metadata.full_name ?? metadata.name ?? metadata.display_name;
     request.auth = {
       sub: user.id,
-      iss: new URL('/auth/v1', this.supabaseUrl).toString().replace(/\\/$/, ''),
+      iss: new URL('/auth/v1', this.supabaseUrl).toString().replace(/\/$/, ''),
       aud: 'authenticated',
       email: user.email,
       email_verified: Boolean(user.email_confirmed_at),

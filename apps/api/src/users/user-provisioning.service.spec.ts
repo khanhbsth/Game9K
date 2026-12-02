@@ -1,6 +1,6 @@
 import { jest } from '@jest/globals';
 import { UnauthorizedException, ServiceUnavailableException } from '@nestjs/common';
-import { UserProvisioningService } from './user-provisioning.service';
+import { UserProvisioningService } from './user-provisioning.service.js';
 
 describe('UserProvisioningService', () => {
   it('requires database configuration', async () => {
@@ -14,7 +14,9 @@ describe('UserProvisioningService', () => {
   it('rejects non-active accounts without synchronizing their profile metadata', async () => {
     const service = new UserProvisioningService();
     const original = process.env.DATABASE_URL;
+    const originalCa = process.env.DATABASE_SSL_CA;
     process.env.DATABASE_URL = 'postgres://test:test@localhost/test';
+    process.env.DATABASE_SSL_CA = 'MIIB-test-certificate-body';
     const pool = (service as any).getPool();
     const query = jest.fn<(...args: any[]) => Promise<any>>().mockResolvedValue({
       rows: [{ user_id: 'id', identity_subject: 'sub', display_name: 'Name', status: 'suspended', email_hash: null }],
@@ -34,5 +36,6 @@ describe('UserProvisioningService', () => {
     pool.end = jest.fn<(...args: any[]) => Promise<void>>();
     await service.onModuleDestroy();
     if (original !== undefined) process.env.DATABASE_URL = original; else delete process.env.DATABASE_URL;
+    if (originalCa !== undefined) process.env.DATABASE_SSL_CA = originalCa; else delete process.env.DATABASE_SSL_CA;
   });
 });
