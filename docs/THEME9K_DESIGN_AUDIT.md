@@ -50,3 +50,10 @@ Báo cáo này không thay đổi giao diện hay tuyên bố hệ thống đã 
 - Sáu biểu tượng Admin và chữ G trong nút Google vẫn được axe đánh dấu không xác định do quá ngắn hoặc không phải văn bản; chúng là hình trang trí bên cạnh nhãn có nghĩa và đã được ẩn khỏi cây accessibility. Kết quả này không chứng minh contrast đồ họa.
 - Kiểm tra Tab trên 12 điểm dừng đầu của trang chủ, catalog, đăng nhập và Admin tại 375 px: các control được focus có outline 2px; với `prefers-reduced-motion`, transition được rút ngắn. Đây không phải kiểm tra mọi trạng thái hoặc mọi control.
 - Kiểm tra trên bản build local với font Red Hat nạp tạm từ nguồn; chưa xác minh các tệp font và trạng thái thật trên deployment production. `sloplint --render`, tương phản các trạng thái khác và nội dung API thực vẫn còn cần kiểm tra.
+
+### Chạy Theme9K sloplint trên trang chủ
+
+- Đã chạy `sloplint.mjs` từ Theme9K commit `d0c87b1ae5a438892e1b674ded4a7c2ef1b2d9aa` với `--scope page --genre playful --render`, đối chiếu `globals.css`, `page.tsx`, `site-header.tsx` và trang chủ local. Bản build local dùng font dự phòng; đây không phải kiểm tra deployment production hoặc toàn bộ ứng dụng.
+- Lần đầu công cụ báo 20 FAIL, 92 REFLEX, 9 WARN. Đã thay các khoảng cách trùng giá trị token bằng `--space-*`, thay hai màu trắng trực tiếp bằng token, dùng outline thay đổi viền cho focus input, bỏ nhãn tagline lặp lại tại header và giảm tracking ở các nhãn tương ứng.
+- Sau sửa đổi, cùng phạm vi và cấu hình: **1 FAIL, 94 REFLEX, 8 WARN**. FAIL còn lại là gate 58: 100 từ trên một viewport 1440 px khi cuộn đến y=350. Các REFLEX/WARN chưa được phân loại hoặc xử lý đầy đủ; công cụ báo exit code 1. Số liệu của lint bao gồm phân tích tĩnh CSS kế thừa, không đồng nghĩa từng cảnh báo đều ảnh hưởng style cuối cùng.
+- Sau sửa đổi đã chạy typecheck, tests, build với font dự phòng; script Chromium nạp tạm font Red Hat từ nguồn kiểm tra 112 tổ hợp trang/ngôn ngữ/độ rộng không phát hiện tràn ngang hoặc nhãn điều hướng công khai xuống dòng. Tab ở login cho thấy input vẫn có outline 2px. Cần kiểm tra font production và các trạng thái/dữ liệu chưa bao phủ.

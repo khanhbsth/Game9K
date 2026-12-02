@@ -19,7 +19,6 @@ export default async function Home() {
   return (
     <main className="shell home-shell">
       <SiteHeader>
-        <span className="tag">Know · Kinship · Create</span>
         <Link className="login-cta" href="/games">{locale === "en" ? "Explore games" : "Khám phá game"}</Link>
         <Link className="primary" href="/login">{locale === "en" ? "Join GAME9K" : "Tham gia GAME9K"}</Link>
       </SiteHeader>
