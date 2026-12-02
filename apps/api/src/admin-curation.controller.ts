@@ -15,7 +15,7 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 import type { PoolClient } from 'pg';
-import { getDatabasePool } from '../database.pool.js';
+import { getDatabasePool } from './database.pool.js';
 import { OidcAuthGuard, type AuthenticatedRequest } from '../security/oidc-auth.guard.js';
 import { RequireRoles } from '../security/roles.decorator.js';
 import { RolesGuard } from '../security/roles.guard.js';
