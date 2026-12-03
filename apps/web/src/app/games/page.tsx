@@ -2,6 +2,7 @@ import { getLocale } from '@/lib/i18n/server';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SiteHeader } from '@/components/site-header';
+import { SectionIllustration } from '@/components/section-illustration';
 import { loadCatalog } from './catalog-data';
 import { parseCatalogPage } from './catalog-page';
 
@@ -32,14 +33,15 @@ export default async function GamesPage({
   );
 
   return (
-    <main className="shell">
+    <main className="shell catalog-shell">
       <SiteHeader active="discover">
         <Link className="login-cta" href="/login">{locale === "en" ? "Sign in" : "Đăng nhập"}</Link>
       </SiteHeader>
-      <section className="catalog-hero">
+      <section id="main-content" tabIndex={-1} className="catalog-hero section-theme-hero">
         
-        <h1>{locale === "en" ? "Games worth discovering." : "Những trò chơi đáng để khám phá."}</h1>
+        <div className="section-theme-copy"><h1>{locale === "en" ? "Games worth discovering." : "Những trò chơi đáng để khám phá."}</h1>
         <p className="intro">{locale === "en" ? "Each game in the catalogue has been reviewed and published by GAME9K." : "Mỗi trò chơi trong danh mục đều đã qua thẩm định và được xuất bản bởi GAME9K."}</p>
+        </div><SectionIllustration variant="catalog" />
       </section>
       <form className="catalog-filters" action="/games">
         <label>{locale === "en" ? "Find games" : "Tìm game"}<input name="q" type="search" maxLength={120} placeholder={locale === "en" ? "Game title or keywords…" : "Tên game hoặc từ khóa…"} defaultValue={q}/></label>
@@ -54,8 +56,9 @@ export default async function GamesPage({
         <section className="catalog-empty"><h2>{page > 1 ? (locale === "en" ? "No games on this page" : "Không có game trên trang này") : (locale === "en" ? "No matching games" : "Chưa có game phù hợp")}</h2><p>{locale === "en" ? "The catalogue only shows approved and published games." : "Danh mục chỉ hiển thị game đã được duyệt và xuất bản."}</p>{page > 1 && <Link href={`/games?${new URLSearchParams({ ...(q ? { q } : {}), ...(subject ? { subject } : {}), sort, page: '1' })}`}>{locale === 'en' ? 'Return to first page' : 'Về trang đầu'}</Link>}</section>
       ) : (
         <>
+          <h2 className="catalog-register-heading">{locale === "en" ? "Game catalogue" : "Danh mục trò chơi"}</h2>
           <p className="catalog-count">{data?.pagination.total ?? 0} {locale === "en" ? "published games" : "game đã xuất bản"}</p>
-          <section className="catalog-grid">
+          <section className="catalog-grid" aria-label={locale === "en" ? "Published games" : "Game đã xuất bản"}>
             {data?.items.map((game) => (
               <article className="game-card" key={game.game_id}>
                 <p className="game-card-kicker">{game.studio_name} · v{game.version_no}</p>

@@ -2,11 +2,12 @@ import { getLocale } from '@/lib/i18n/server';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SiteHeader } from '@/components/site-header';
+import { SectionIllustration } from '@/components/section-illustration';
 import { createClient } from '@/lib/supabase/server';
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
-  return locale === 'en' ? {"title": "Passport | GAME9K", "description": "Passport records your learning progress, achievements and streak on GAME9K."} : {"title": "Passport | GAME9K", "description": "Passport ghi nhận tiến độ học tập, thành tựu và chuỗi ngày học của bạn trên GAME9K."};
+  return locale === 'en' ? {"title": "Passport | GAME9K", "description": "Learn about the planned GAME9K Passport for learning progress and achievements."} : {"title": "Passport | GAME9K", "description": "Tìm hiểu định hướng Passport cho tiến độ học tập và thành tựu trên GAME9K."};
 }
 
 type AccountState = { signedIn: boolean; displayName: string | null; unavailable: boolean };
@@ -49,11 +50,12 @@ export default async function PassportPage() {
   return (
     <main className="shell">
       <SiteHeader active="passport">
-        <Link className="login-cta" href="/login">{account.signedIn ? (locale === "en" ? "Account" : "Tài khoản") : (locale === "en" ? "Sign in" : "Đăng nhập")}</Link>
+        <Link className="login-cta" href={account.signedIn ? "/games" : "/login"}>{account.signedIn ? (locale === "en" ? "Explore games" : "Khám phá game") : (locale === "en" ? "Sign in" : "Đăng nhập")}</Link>
       </SiteHeader>
-      <section className="catalog-hero">
-        <h1>{locale === "en" ? "Your passport." : "Passport của bạn."}</h1>
-        <p className="intro">{locale === "en" ? "Passport records your learning progress, achievements and learning streak on GAME9K." : "Passport ghi nhận tiến độ học tập, thành tựu và chuỗi ngày học của bạn trên GAME9K."}</p>
+      <section id="main-content" tabIndex={-1} className="catalog-hero section-theme-hero">
+        <div className="section-theme-copy"><h1>{locale === "en" ? "Your passport." : "Passport của bạn."}</h1>
+        <p className="intro">{locale === "en" ? "Passport is intended to bring your learning progress and achievements together in one place." : "Tìm hiểu định hướng Passport cho tiến độ học tập và thành tựu trên GAME9K."}</p>
+        </div><SectionIllustration variant="passport" />
       </section>
       {account.signedIn ? (
         <section className="page-panel">
@@ -62,15 +64,15 @@ export default async function PassportPage() {
             <p>{locale === "en" ? "GAME9K could not load your account information. Please try again later." : "GAME9K chưa tải được thông tin tài khoản lúc này. Vui lòng thử lại sau."}</p>
           ) : (
             <>
-              <p>{locale === "en" ? "No progress data is available. XP, levels, learning streaks and badges will appear here when verified records are available." : "Chưa có dữ liệu tiến độ. XP, cấp độ, chuỗi ngày học và huy hiệu sẽ hiển thị tại đây khi có bản ghi đã được xác thực."}</p>
+              <p>{locale === "en" ? "Learning progress is not yet connected on this page. XP, levels, learning streaks and badges are not currently displayed." : "Trang này chưa kết nối dữ liệu tiến độ. XP, cấp độ, chuỗi ngày học và huy hiệu hiện chưa được hiển thị."}</p>
               <p>{locale === "en" ? "XP is an internal experience score, not money or an investment asset." : "XP là điểm trải nghiệm nội bộ, không phải tiền hoặc tài sản đầu tư."}</p>
             </>
           )}
         </section>
       ) : (
         <section className="page-panel">
-          <h2>{locale === "en" ? "Sign in to view Passport" : "Đăng nhập để xem Passport"}</h2>
-          <p>{locale === "en" ? "Passport is linked to your GAME9K account. Sign in to view your progress and achievements." : "Passport gắn với tài khoản GAME9K của bạn. Đăng nhập để xem tiến độ và thành tựu của mình."}</p>
+          <h2>{locale === "en" ? "Sign in to view your account" : "Đăng nhập để xem tài khoản"}</h2>
+          <p>{locale === "en" ? "Sign in to view your account information. Learning progress and achievements are not yet available on this page." : "Đăng nhập để xem thông tin tài khoản. Tiến độ và thành tựu học tập chưa khả dụng trên trang này."}</p>
           <Link className="primary" href="/login">{locale === "en" ? "Sign in" : "Đăng nhập"}</Link>
         </section>
       )}
