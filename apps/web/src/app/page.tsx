@@ -4,14 +4,14 @@ import { SiteHeader } from '@/components/site-header';
 
 const pillars = [
   { code: 'K1', title: 'Khám phá tri thức', detail: 'Game giáo dục được tuyển chọn theo độ tuổi, chủ đề và mục tiêu học tập.' },
-  { code: 'K2', title: 'Phát triển cùng nhau', detail: 'Hành trình học tập ghi nhận tiến bộ và kết nối gia đình.' },
-  { code: 'K3', title: 'Sáng tạo tương lai', detail: 'Creator Studio và Launchpad hỗ trợ quy trình phát triển game minh bạch.' },
+  { code: 'K2', title: 'Phát triển cùng nhau', detail: 'Tìm hiểu định hướng Passport cho hành trình học tập của bạn.' },
+  { code: 'K3', title: 'Sáng tạo tương lai', detail: 'Tìm hiểu định hướng Creator Studio, Launchpad và quy trình thẩm định.' },
 ];
 
 const pillarEnglish: Record<string, { title: string; detail: string }> = {
   "K1": { title: "Discover knowledge", detail: "Educational games curated by age, subject and learning goals." },
-  "K2": { title: "Grow together", detail: "A learning journey that tracks progress and connects families." },
-  "K3": { title: "Create the future", detail: "Creator Studio and Launchpad support a transparent game development process." }
+  "K2": { title: "Grow together", detail: "Explore the planned Passport for your learning journey." },
+  "K3": { title: "Create the future", detail: "Explore the direction for Creator Studio, Launchpad and game review." }
 };
 
 export default async function Home() {
@@ -23,7 +23,7 @@ export default async function Home() {
         <Link className="primary" href="/login">{locale === "en" ? "Join GAME9K" : "Tham gia GAME9K"}</Link>
       </SiteHeader>
 
-      <section className="hero">
+      <section id="main-content" tabIndex={-1} className="hero">
         <div className="hero-copy">
           <h1>{locale === "en" ? "Play thoughtfully. Learn through experience." : "Chơi có chọn lọc. Học qua trải nghiệm."}</h1>
           <p className="intro">{locale === "en" ? "A carefully curated space for educational games, where children learn through discovery and creativity." : "Một không gian game giáo dục được tuyển chọn kỹ lưỡng, nơi trẻ học bằng cách khám phá và sáng tạo."}</p>
@@ -33,15 +33,17 @@ export default async function Home() {
           </div>
         </div>
 
-        <aside className="hero-index" aria-label={locale === "en" ? "The three GAME9K pillars" : "Ba trụ cột GAME9K"}>
-          <h2 className="hero-index-heading">{locale === "en" ? "One journey. Three values." : "Một hành trình. Ba giá trị."}</h2>
-          {pillars.map((item) => (
-            <div className="hero-index-row" key={item.code}>
-              <span className="hero-index-code">{item.code}</span>
-              <strong>{locale === "en" ? pillarEnglish[item.code].title : item.title}</strong>
-            </div>
-          ))}
-        </aside>
+        <div className="home-field-guide">
+          <div className="home-field-guide-caption"><span>{locale === 'en' ? 'A considered place to play' : 'Một không gian chơi có chọn lọc'}</span><span>GAME9K</span></div>
+          <div className="home-landscape" aria-hidden="true">
+            <div className="home-landscape-sun" />
+            <div className="home-landscape-hill home-landscape-hill-back" />
+            <div className="home-landscape-hill home-landscape-hill-front" />
+            <div className="home-landscape-path" />
+            <div className="home-landscape-gate"><span /><span /><span /></div>
+          </div>
+          <p className="home-field-guide-note">{locale === 'en' ? 'Curiosity, creativity and care.' : 'Tò mò, sáng tạo và quan tâm.'}</p>
+        </div>
       </section>
 
       <section id="pillars" className="pillar-section">
@@ -50,11 +52,28 @@ export default async function Home() {
           {pillars.map((item) => (
             <article className="pillar" key={item.code}>
               <p>{item.code}</p>
-              <h2>{locale === "en" ? pillarEnglish[item.code].title : item.title}</h2>
+              <h3>{locale === "en" ? pillarEnglish[item.code].title : item.title}</h3>
               <span>{locale === "en" ? pillarEnglish[item.code].detail : item.detail}</span>
             </article>
           ))}
         </div>
+      </section>
+
+      <section className="home-creator-band" aria-labelledby="home-creator-title">
+        <div className="home-creator-copy">
+          <h2 id="home-creator-title">{locale === 'en' ? 'Make space for meaningful play.' : 'Mở lối cho những ý tưởng ý nghĩa.'}</h2>
+          <p>{locale === 'en' ? 'Learn about the planned review process for educational games and the direction for Launchpad.' : 'Tìm hiểu quy trình thẩm định game giáo dục dự kiến và định hướng của Launchpad.'}</p>
+          <div className="home-creator-actions">
+            <Link className="primary" href="/creator">Creator Studio</Link>
+            <Link className="home-creator-link" href="/launchpad">{locale === 'en' ? 'Explore Launchpad' : 'Tìm hiểu Launchpad'}</Link>
+          </div>
+        </div>
+        <div className="home-creator-motif" aria-hidden="true"><span /><span /><span /></div>
+      </section>
+
+      <section className="concept-callout" aria-labelledby="home-exhibits-title">
+        <div><h2 id="home-exhibits-title">{locale === 'en' ? 'Explore ideas and illustrations.' : 'Khám phá ý tưởng và minh họa.'}</h2><p>{locale === 'en' ? 'Visit six game concepts and four interactive Folio illustrations. These are prototypes, not published games.' : 'Xem sáu ý tưởng game và bốn minh họa Folio tương tác. Đây là prototype, không phải game đã xuất bản.'}</p></div>
+        <div className="concept-callout-links"><Link href="/concepts">{locale === 'en' ? 'Game concepts' : 'Ý tưởng game'} ↗</Link><Link href="/exhibits">{locale === 'en' ? 'Folio exhibits' : 'Trưng bày Folio'} ↗</Link></div>
       </section>
 
       <footer>

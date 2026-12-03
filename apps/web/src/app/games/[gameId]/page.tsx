@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { SiteHeader } from '@/components/site-header';
+import { SectionIllustration } from '@/components/section-illustration';
 import { audienceText } from '../audience';
 
 import { loadGame } from './game-data';
@@ -32,14 +33,15 @@ export default async function GameDetailPage({ params }: { params: Promise<{ gam
   if (result.status === 'unavailable') return <ServiceUnavailable locale={locale} />;
   const game = result.game;
   return (
-    <main className="shell">
+    <main className="shell detail-shell">
       <SiteHeader active="discover"><Link className="login-cta" href="/games">{locale === "en" ? "Game catalogue" : "Danh mục game"}</Link></SiteHeader>
-      <section className="game-detail-hero">
-        
+      <section id="main-content" tabIndex={-1} className="game-detail-hero detail-theme-hero">
+        <div className="detail-theme-copy">
         <p className="game-card-kicker">{game.studio_name} · {locale === "en" ? "Version" : "Phiên bản"} {game.version_no}</p>
         <h1>{game.title}</h1>
         {game.summary && <p className="intro">{game.summary}</p>}
         <Link className="login-cta" href={`/games/${game.game_id}/play`}>{locale === "en" ? "Check play availability" : "Kiểm tra khả năng chơi"}</Link>
+        </div><SectionIllustration variant="game" />
       </section>
       {game.description && <section className="game-detail-section"><h2>{locale === "en" ? "About this game" : "Về trò chơi"}</h2><p>{game.description}</p></section>}
       <section className="game-detail-section">

@@ -29,6 +29,7 @@ export async function SiteHeader({ active, children }: { active?: SiteSection; c
   const locale = await getLocale();
   return (
     <header className="site-header">
+      <a className="skip-link" href="#main-content">{locale === 'en' ? 'Skip to content' : 'Chuyển đến nội dung'}</a>
       <Link className="brand" href="/">GAME9K</Link>
       <nav className="site-nav" aria-label={locale === 'en' ? 'Main navigation' : 'Điều hướng chính'}>
         {links.map((link) => (

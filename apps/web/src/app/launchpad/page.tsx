@@ -2,10 +2,11 @@ import { getLocale } from '@/lib/i18n/server';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SiteHeader } from '@/components/site-header';
+import { HeroFolio } from '@/components/hero-folio';
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
-  return locale === 'en' ? {"title": "Launchpad | GAME9K", "description": "Follow educational game projects in development on GAME9K Launchpad."} : {"title": "Launchpad | GAME9K", "description": "Theo dõi các dự án game giáo dục đang được phát triển trên GAME9K Launchpad."};
+  return locale === 'en' ? {"title": "Launchpad | GAME9K", "description": "Learn about the proposed GAME9K Launchpad for educational game projects."} : {"title": "Launchpad | GAME9K", "description": "Tìm hiểu định hướng Launchpad cho các dự án game giáo dục trên GAME9K."};
 }
 
 export default async function LaunchpadPage() {
@@ -15,19 +16,20 @@ export default async function LaunchpadPage() {
       <SiteHeader active="launchpad">
         <Link className="login-cta" href="/login">{locale === "en" ? "Sign in" : "Đăng nhập"}</Link>
       </SiteHeader>
-      <section className="catalog-hero">
-        <h1>Launchpad.</h1>
-        <p className="intro">{locale === "en" ? "Follow educational game projects in development: versions, milestones and reviewed evidence." : "Theo dõi các dự án game giáo dục đang được phát triển: phiên bản, milestone và bằng chứng đã được thẩm định."}</p>
+      <section id="main-content" tabIndex={-1} className="catalog-hero section-theme-hero">
+        <div className="section-theme-copy"><h1>Launchpad.</h1>
+        <p className="intro">{locale === "en" ? "Learn about the proposed space for educational game projects, their milestones and review process." : "Tìm hiểu định hướng không gian dành cho dự án game giáo dục, các mốc tiến độ và quy trình thẩm định."}</p>
+        </div><HeroFolio plate="grid" locale={locale} />
       </section>
       <section className="page-panel">
-        <h2>{locale === "en" ? "No projects are displayed" : "Chưa có dự án nào được hiển thị"}</h2>
-        <p>{locale === "en" ? "Launchpad only displays projects approved by GAME9K for public viewing. Eligible projects will appear here." : "Launchpad chỉ hiển thị dự án đã được GAME9K duyệt để công khai. Danh sách sẽ xuất hiện tại đây khi có dự án đủ điều kiện."}</p>
+        <h2>{locale === "en" ? "Project listings are not available yet" : "Danh sách dự án chưa khả dụng"}</h2>
+        <p>{locale === "en" ? "This page is not yet connected to a public project listing. No project data is displayed here." : "Trang này chưa kết nối với danh sách dự án công khai. Hiện chưa có dữ liệu dự án được hiển thị."}</p>
       </section>
       <section className="page-panel">
-        <h2>{locale === "en" ? "How does Launchpad work?" : "Launchpad hoạt động như thế nào?"}</h2>
+        <h2>{locale === "en" ? "Planned approach" : "Định hướng hoạt động"}</h2>
         <ul>
-          <li>{locale === "en" ? "Each project is linked to a specific game and studio." : "Mỗi dự án gắn với một game và studio cụ thể."}</li>
-          <li>{locale === "en" ? "Progress is recorded by version and milestone, with reviewed evidence." : "Tiến độ được ghi nhận theo phiên bản và milestone, kèm bằng chứng đã được thẩm định."}</li>
+          <li>{locale === "en" ? "Projects are intended to be linked to a specific game and studio." : "Dự án dự kiến gắn với một game và studio cụ thể."}</li>
+          <li>{locale === "en" ? "The planned process tracks versions and milestones with reviewed evidence." : "Quy trình dự kiến theo dõi phiên bản và các mốc tiến độ, kèm bằng chứng được thẩm định."}</li>
           <li>{locale === "en" ? "Public visibility does not mean a project has raised funds." : "Trạng thái công khai không đồng nghĩa với việc dự án đã huy động vốn."}</li>
         </ul>
         <p>{locale === "en" ? "GAME9K does not accept funds, issue tokens or make investment commitments on Launchpad." : "GAME9K không nhận tiền, không phát hành token và không tạo cam kết đầu tư trên Launchpad."}</p>

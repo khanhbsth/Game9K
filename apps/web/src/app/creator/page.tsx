@@ -2,10 +2,11 @@ import { getLocale } from '@/lib/i18n/server';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SiteHeader } from '@/components/site-header';
+import { HeroFolio } from '@/components/hero-folio';
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
-  return locale === 'en' ? {"title": "Creator Studio | GAME9K", "description": "Submit games for review and follow feedback in GAME9K’s transparent process."} : {"title": "Creator Studio | GAME9K", "description": "Gửi game để thẩm định và theo dõi phản hồi trong quy trình minh bạch của GAME9K."};
+  return locale === 'en' ? {"title": "Creator Studio | GAME9K", "description": "Learn about the planned GAME9K game review process."} : {"title": "Creator Studio | GAME9K", "description": "Tìm hiểu quy trình thẩm định game dự kiến của GAME9K."};
 }
 
 const pipeline = [
@@ -25,23 +26,26 @@ export default async function CreatorPage() {
       <SiteHeader active="creator">
         <Link className="login-cta" href="/login">{locale === "en" ? "Sign in" : "Đăng nhập"}</Link>
       </SiteHeader>
-      <section className="catalog-hero">
-        <h1>Creator Studio.</h1>
-        <p className="intro">{locale === "en" ? "Submit games for review, track feedback and manage versions in a transparent process." : "Gửi game để thẩm định, theo dõi phản hồi và quản lý phiên bản trong một quy trình minh bạch."}</p>
+      <section id="main-content" tabIndex={-1} className="catalog-hero section-theme-hero">
+        <div className="section-theme-copy"><h1>Creator Studio.</h1>
+        <p className="intro">{locale === "en" ? "Learn about the planned process for submitting games, receiving feedback and managing versions." : "Tìm hiểu quy trình dự kiến để gửi game, nhận phản hồi và quản lý phiên bản."}</p>
+        </div><HeroFolio plate="attention" locale={locale} />
       </section>
       <section className="page-panel">
-        <h2>{locale === "en" ? "No submissions yet" : "Chưa có hồ sơ nào"}</h2>
-        <p>{locale === "en" ? "Game submission is not yet available on the web. When it opens, your submissions and review status will appear here." : "Biểu mẫu gửi game chưa mở trên web. Khi mở, hồ sơ và trạng thái thẩm định của bạn sẽ hiển thị tại đây."}</p>
+        <h2>{locale === "en" ? "Submissions are not available yet" : "Chưa thể gửi hồ sơ"}</h2>
+        <p>{locale === "en" ? "Game submission and submission tracking are not yet available on the web." : "Chức năng gửi và theo dõi hồ sơ game chưa khả dụng trên web."}</p>
       </section>
       <section className="index-list">
-        <h2 className="index-heading">{locale === "en" ? "Review process" : "Quy trình thẩm định"}</h2>
-        {pipeline.map((step) => (
-          <div className="index-row" key={step.code}>
-            <span className="index-code">{step.code}</span>
-            <strong>{locale === "en" ? step.title : step.titleVi}</strong>
-            <span>{locale === "en" ? pipelineEnglish[step.code] : step.detail}</span>
-          </div>
-        ))}
+        <h2 className="index-heading">{locale === "en" ? "Planned review process" : "Quy trình thẩm định dự kiến"}</h2>
+        <ol className="index-steps" role="list">
+          {pipeline.map((step) => (
+            <li className="index-row" key={step.code}>
+              <span className="index-code" aria-hidden="true">{step.code}</span>
+              <strong>{locale === "en" ? step.title : step.titleVi}</strong>
+              <span>{locale === "en" ? pipelineEnglish[step.code] : step.detail}</span>
+            </li>
+          ))}
+        </ol>
       </section>
       <p className="page-note">{locale === "en" ? "Submitters cannot approve or publish their own submissions. Approval and publication are separate steps performed by someone else." : "Người gửi game không thể tự duyệt hoặc tự xuất bản hồ sơ của mình. Duyệt và xuất bản là hai bước tách biệt, do người khác thực hiện."}</p>
       <footer><span>GAME9K · Creator Studio</span><Link href="/launchpad">Launchpad</Link></footer>

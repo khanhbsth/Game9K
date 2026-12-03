@@ -2,6 +2,7 @@ import { getLocale } from '@/lib/i18n/server';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { SiteHeader } from '@/components/site-header';
+import { SectionIllustration } from '@/components/section-illustration';
 
 import { loadGame } from '../game-data';
 import { ServiceUnavailable } from '../service-unavailable';
@@ -15,13 +16,14 @@ export default async function GamePlayPage({ params }: { params: Promise<{ gameI
   const game = result.game;
 
   return (
-    <main className="shell">
+    <main className="shell detail-shell">
       <SiteHeader active="discover"><Link className="login-cta" href={`/games/${game.game_id}`}>{locale === "en" ? "Back to game" : "Quay lại game"}</Link></SiteHeader>
-      <section className="game-detail-hero">
-        
+      <section id="main-content" tabIndex={-1} className="game-detail-hero detail-theme-hero">
+        <div className="detail-theme-copy">
         <p className="game-card-kicker">{game.studio_name} · {locale === "en" ? "Version" : "Phiên bản"} {game.version_no}</p>
         <h1>{game.title}</h1>
         {game.summary && <p className="intro">{game.summary}</p>}
+        </div><SectionIllustration variant="game" />
       </section>
       <section className="catalog-empty play-status">
         <p className="game-card-kicker">{locale === "en" ? "Launch status" : "Trạng thái khởi chạy"}</p>
