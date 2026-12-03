@@ -99,3 +99,8 @@ Báo cáo này không thay đổi giao diện hay tuyên bố hệ thống đã 
 
 - Đã thêm tên vùng song ngữ, điểm dừng Tab và focus outline cho ba vùng chứa bảng phê duyệt, báo cáo an toàn và nhật ký. Nội dung bảng và quyền thao tác không thay đổi.
 - Chromium với dữ liệu demo tại 320 và 375px, hai ngôn ngữ: Tab tới từng vùng, outline 2px và phím mũi tên phải cuộn được bảng; không phát hiện tràn ngang document. Kiểm tra thêm tại 1440px về focus và nhãn. Chưa kiểm tra bằng screen reader, dữ liệu thật hoặc các trình duyệt khác; build dùng font dự phòng.
+
+### Kết quả tìm kiếm trong Admin
+
+- Đã đặt tên song ngữ cho vùng kết quả, liên kết input và bộ lọc với vùng đó bằng `aria-controls`, và đánh dấu vùng đang tải bằng `aria-busy`. Số kết quả được công bố qua vùng trạng thái đã có.
+- Kiểm tra DOM Chromium với API giả lập tại 320/1440px, tiếng Việt và tiếng Anh: nhãn, liên kết điều khiển, trạng thái tải và kết quả rỗng đúng; không phát hiện tràn ngang. Chưa kiểm tra với screen reader thực, API xác thực thực tế hoặc font production; không coi đây là chứng nhận accessibility toàn diện.

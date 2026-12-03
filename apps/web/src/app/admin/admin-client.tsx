@@ -9,6 +9,7 @@ import { scoreProblem } from './review-scores';
 import { createSingleFlight } from './single-flight';
 import { isReviewable } from './review-status';
 import { validReason } from './reason-validation';
+import { filterSubmissions } from './submission-filter';
 import { createContext, useContext } from 'react';
 
 const adminVi: Record<string, string> = {
@@ -75,6 +76,7 @@ const adminVi: Record<string, string> = {
   "Reviewer workspace": "Không gian thẩm định",
   "Search game or studio…": "Tìm game hoặc studio…",
   "Search submissions": "Tìm hồ sơ",
+  "Submission results": "Kết quả tìm hồ sơ",
   "Filter status": "Lọc trạng thái",
   "All statuses": "Tất cả trạng thái",
   "In Review": "Đang thẩm định",
@@ -235,7 +237,7 @@ function AdminContent({ locale }: { locale: Locale }) {
   const [items, setItems] = useState<Submission[]>([]);
   const [selected, setSelected] = useState('S-908');
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState('all');
+  const [filter, setFilter] = useState<Status | 'all'>('all');
   const [checks, setChecks] = useState<Record<string, boolean>>({});
   const [noConflict, setNoConflict] = useState(false);
   const [scores, setScores] = useState<(number | null)[]>([null, null, null, null, null]);
@@ -282,10 +284,7 @@ function AdminContent({ locale }: { locale: Locale }) {
   }, [locale]);
 
   const pendingReviews = items.filter((item) => isReviewable(item.status));
-  const filtered = useMemo(() => items.filter((item) =>
-    (filter === 'all' || item.status === filter) &&
-    `${item.title} ${item.studio}`.toLowerCase().includes(search.toLowerCase())
-  ), [items, filter, search]);
+  const filtered = useMemo(() => filterSubmissions(items, filter, search), [items, filter, search]);
   const selectedItem = items.find((item) => item.id === selected);
   const active = filtered.find((item) => item.id === selected);
   const reviewDisabled = mutationPending || !active || !isReviewable(active.status);
@@ -411,9 +410,9 @@ function AdminContent({ locale }: { locale: Locale }) {
           {view === 'reviews' && <>
             <div className="page-heading"><div><h1>{tr("Game Review Queue")}</h1><p className="subheading">{tr("Đánh giá chất lượng giáo dục, trải nghiệm, quyền IP và an toàn trước khi xuất bản.")}</p></div><StatusPill status="Reviewer workspace" /></div>
             <div className="columns review-columns">
-              <div className="panel"><div className="toolbar"><input disabled={mutationPending} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("Search game or studio…")} aria-label={tr("Search submissions")} /><select disabled={mutationPending} value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={tr("Filter status")}><option value="all">{tr("All statuses")}</option><option value="In Review">{tr("In Review")}</option><option value="Changes Requested">{tr("Changes Requested")}</option><option value="Approved">{tr("Approved")}</option><option value="Rejected">{tr("Rejected")}</option><option value="Unknown">{tr("Unknown")}</option><option value="Published">{tr("Published")}</option></select></div>
+              <div className="panel"><div className="toolbar"><input disabled={mutationPending} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("Search game or studio…")} aria-label={tr("Search submissions")} aria-controls="admin-submission-results" /><select disabled={mutationPending} value={filter} onChange={(e) => setFilter(e.target.value as Status | 'all')} aria-label={tr("Filter status")} aria-controls="admin-submission-results"><option value="all">{tr("All statuses")}</option><option value="In Review">{tr("In Review")}</option><option value="Changes Requested">{tr("Changes Requested")}</option><option value="Approved">{tr("Approved")}</option><option value="Rejected">{tr("Rejected")}</option><option value="Unknown">{tr("Unknown")}</option><option value="Published">{tr("Published")}</option></select></div>
                 <p className="footnote" role="status" aria-atomic="true">{!apiLoading && (locale === 'en' ? `${filtered.length} ${filtered.length === 1 ? 'submission' : 'submissions'} shown.` : `Đang hiển thị ${filtered.length} hồ sơ.`)}</p>
-                <div className="queue">{filtered.map((item) => <QueueRow key={item.id} item={item} demo={!apiConnected} disabled={mutationPending} selected={item.id === selected} onClick={() => selectItem(item)} />)}{!apiLoading && filtered.length === 0 && <p className="empty">{tr("No submissions match this filter.")}</p>}</div>
+                <div id="admin-submission-results" role="region" aria-label={tr("Submission results")} aria-busy={apiLoading} className="queue">{filtered.map((item) => <QueueRow key={item.id} item={item} demo={!apiConnected} disabled={mutationPending} selected={item.id === selected} onClick={() => selectItem(item)} />)}{!apiLoading && filtered.length === 0 && <p className="empty">{tr("No submissions match this filter.")}</p>}</div>
               </div>
               <div className="panel workbench">
                 {active ? <><div className="workbench-title"><div><h2>{active.title}</h2><p className="muted">{active.id}</p><p className="muted">{active.studio} · {active.age} · {apiConnected ? active.subject : tr(active.subject)}</p></div><StatusPill status={active.status} /></div>
