@@ -503,3 +503,16 @@ footer { border-color: var(--color-rule); color: var(--color-muted); font-size: 
 
 /* Preserve the visual register while exposing the review sequence as a list. */
 .index-steps { list-style: none; margin: 0; padding: 0; }
+
+/* Prototype concepts and interactive illustrations stay separate from published games. */
+.concept-shell h1 { font-size: clamp(44px, 7vw, 76px); line-height: 1.05; }
+.concept-notice { padding: 16px 20px; border-left: 3px solid var(--color-accent); background: var(--color-paper-2); color: var(--color-ink); line-height: 1.6; }
+.concept-callout { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 24px; margin: 24px 0; border: 1px solid var(--color-rule); border-top: 2px solid var(--color-ink); background: var(--color-paper-hi); border-radius: var(--radius-card); }
+.concept-callout h2 { margin: 0 0 8px; } .concept-callout p { margin: 0; line-height: 1.6; } .concept-callout a, .concept-card > a { color: var(--color-ink); font-weight: 700; } .concept-callout-links { display: flex; flex-wrap: wrap; gap: 16px; }
+.concept-register { border: 1px solid var(--color-rule); border-top: 2px solid var(--color-ink); background: var(--color-paper-hi); border-radius: var(--radius-card); overflow: hidden; }
+.concept-card { display: grid; grid-template-columns: 1fr 1.3fr auto; gap: 24px; padding: 24px; border-bottom: 1px solid var(--color-rule); align-items: start; } .concept-card:last-child { border-bottom: 0; } .concept-card h2 { margin: 8px 0; } .concept-card h2 a { color: var(--color-ink); } .concept-card p { line-height: 1.6; margin: 0; } .concept-meta { color: var(--color-muted); font-size: 13px; font-weight: 700; }
+.concept-detail-hero { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: start; gap: 36px; padding: 80px 0 40px; } .concept-detail-hero h1 { margin: 16px 0; } .concept-detail-hero p, .exhibit-section p { line-height: 1.65; } .concept-detail-hero .intro { font-size: 22px; }
+.illustration-exhibit { min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--color-rule); background: var(--color-paper-hi); border-radius: var(--radius-card); } .illustration-exhibit figcaption { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; padding: 12px 4px 2px; color: var(--color-muted); font-size: 13px; } .illustration-exhibit a { color: var(--color-ink); }
+.illustration-frame { display: block; width: 100%; border: 0; background: var(--color-paper-2); } .illustration-frame--anatomy { height: 550px; } .illustration-frame--folio { height: 700px; }
+.exhibit-section { padding: 32px 0; border-top: 1px solid var(--color-rule); } .exhibit-section h2 { font-size: clamp(25px, 3vw, 38px); }
+@media (max-width: 800px) { .concept-callout { align-items: start; flex-direction: column; } .concept-card, .concept-detail-hero { grid-template-columns: 1fr; } .concept-card { gap: 12px; } .concept-detail-hero { padding-top: 48px; } .illustration-frame--anatomy { height: 500px; } }

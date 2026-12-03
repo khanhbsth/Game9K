@@ -71,6 +71,11 @@ export default async function Home() {
         <div className="home-creator-motif" aria-hidden="true"><span /><span /><span /></div>
       </section>
 
+      <section className="concept-callout" aria-labelledby="home-exhibits-title">
+        <div><h2 id="home-exhibits-title">{locale === 'en' ? 'Explore ideas and illustrations.' : 'Khám phá ý tưởng và minh họa.'}</h2><p>{locale === 'en' ? 'Visit six game concepts and four interactive Folio illustrations. These are prototypes, not published games.' : 'Xem sáu ý tưởng game và bốn minh họa Folio tương tác. Đây là prototype, không phải game đã xuất bản.'}</p></div>
+        <div className="concept-callout-links"><Link href="/concepts">{locale === 'en' ? 'Game concepts' : 'Ý tưởng game'} ↗</Link><Link href="/exhibits">{locale === 'en' ? 'Folio exhibits' : 'Trưng bày Folio'} ↗</Link></div>
+      </section>
+
       <footer>
         <span>{locale === "en" ? "GAME9K · Play thoughtfully, learn through experience" : "GAME9K · Chơi có chọn lọc, học bằng trải nghiệm"}</span>
         <span>{locale === "en" ? "Built for learners, families and creators" : "Được xây dựng cho người học, gia đình và nhà sáng tạo"}</span>

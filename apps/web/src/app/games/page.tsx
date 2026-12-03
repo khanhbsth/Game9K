@@ -43,6 +43,10 @@ export default async function GamesPage({
         <p className="intro">{locale === "en" ? "Each game in the catalogue has been reviewed and published by GAME9K." : "Mỗi trò chơi trong danh mục đều đã qua thẩm định và được xuất bản bởi GAME9K."}</p>
         </div><SectionIllustration variant="catalog" />
       </section>
+      <section className="concept-callout" aria-labelledby="concept-callout-title">
+        <div><h2 id="concept-callout-title">{locale === 'en' ? 'Explore game concepts' : 'Khám phá ý tưởng game'}</h2><p>{locale === 'en' ? 'Six illustrative ideas, separate from the published catalogue. Not playable or approved.' : 'Sáu ý tưởng minh họa, tách biệt với danh mục đã xuất bản. Chưa thể chơi hoặc được phê duyệt.'}</p></div>
+        <Link href="/concepts">{locale === 'en' ? 'View concepts' : 'Xem ý tưởng'} ↗</Link>
+      </section>
       <form className="catalog-filters" action="/games">
         <label>{locale === "en" ? "Find games" : "Tìm game"}<input name="q" type="search" maxLength={120} placeholder={locale === "en" ? "Game title or keywords…" : "Tên game hoặc từ khóa…"} defaultValue={q}/></label>
         <label>{locale === "en" ? "Subject / topic" : "Môn học / chủ đề"}<select name="subject" defaultValue={subject}><option value="">{locale === "en" ? "All subjects" : "Tất cả chủ đề"}</option>{subject && !subjects.some((facet) => facet.subject === subject) && <option value={subject}>{subject}</option>}{subjects.map((facet) => <option key={facet.subject} value={facet.subject}>{facet.subject} ({facet.game_count})</option>)}</select></label>
