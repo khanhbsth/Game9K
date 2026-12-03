@@ -509,3 +509,20 @@ footer { border-color: var(--color-rule); color: var(--color-muted); font-size: 
 .section-illustration--catalog .section-illustration-shape--one { width: 25%; height: 3%; left: 38%; top: 38%; background: var(--art-green); transform: rotate(-7deg); }
 .section-illustration--catalog .section-illustration-shape--two { width: 22%; height: 3%; left: 38%; top: 51%; background: var(--color-accent); transform: rotate(-7deg); }
 .section-illustration--catalog .section-illustration-shape--three { width: 17%; height: 3%; left: 39%; top: 64%; background: var(--art-green); transform: rotate(-7deg); }
+
+/* Interactive Anatomy test rig floats above the decorative landscape, outside its aria-hidden subtree. */
+.home-landscape-scene { position: relative; }
+.home-rig-card { position: absolute; top: 6%; right: 5%; width: min(64%, 350px); height: clamp(245px, 26vw, 330px); display: flex; flex-direction: column; padding: 10px; border: 1px solid var(--color-rule-strong); border-radius: 5px; background: var(--color-paper-hi); box-shadow: 0 9px 24px oklch(28% .02 80 / .2); }
+.home-rig-heading { display: flex; justify-content: space-between; gap: 8px; padding: 2px 2px 8px; color: var(--color-ink-2); font-family: var(--font-outlier); font-size: 9px; line-height: 1.3; }
+.home-rig-frame { flex: 1 1 auto; min-width: 0; min-height: 0; border: 1px solid var(--color-rule); background: #f2f2ef; }
+.home-rig-frame .test-rig-object, .home-rig-frame .iso-figure { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; margin: 0; overflow: hidden; }
+.home-rig-frame .iso-figure, .home-rig-frame .iso-plate, .home-rig-frame .ms { display: flex; flex-direction: column; }
+.home-rig-frame .iso-plate { flex: 1; min-height: 0; width: 100%; padding: 25px 7px 7px; border-radius: 0; box-shadow: none; }
+.home-rig-frame .iso-plate-corners { inset: 6px 8px; } .home-rig-frame .iso-plate-corner { font-size: 7px; }
+.home-rig-frame .ms { flex: 1; min-width: 0; min-height: 0; width: 100%; touch-action: pan-y; }
+.home-rig-frame .iso-stage { display: flex; flex: 1; align-items: center; justify-content: center; min-width: 0; min-height: 0; width: 100%; }
+.home-rig-frame .iso-svg { width: 100%; height: auto; max-height: 100%; } .home-rig-frame .iso-legend { display: none; }
+.home-rig-frame .ms:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.home-rig-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 8px; padding: 7px 2px 0; color: var(--color-ink-2); font-size: 11px; line-height: 1.3; }
+.home-rig-footer a { color: var(--color-ink); }
+@media (max-width: 600px) { .home-rig-card { position: relative; top: auto; right: auto; width: 100%; height: 270px; margin-top: 12px; } }
