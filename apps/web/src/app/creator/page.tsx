@@ -2,7 +2,7 @@ import { getLocale } from '@/lib/i18n/server';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SiteHeader } from '@/components/site-header';
-import { SectionIllustration } from '@/components/section-illustration';
+import { HeroFolio } from '@/components/hero-folio';
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
@@ -29,7 +29,7 @@ export default async function CreatorPage() {
       <section id="main-content" tabIndex={-1} className="catalog-hero section-theme-hero">
         <div className="section-theme-copy"><h1>Creator Studio.</h1>
         <p className="intro">{locale === "en" ? "Learn about the planned process for submitting games, receiving feedback and managing versions." : "Tìm hiểu quy trình dự kiến để gửi game, nhận phản hồi và quản lý phiên bản."}</p>
-        </div><SectionIllustration variant="creator" />
+        </div><HeroFolio plate="attention" locale={locale} />
       </section>
       <section className="page-panel">
         <h2>{locale === "en" ? "Submissions are not available yet" : "Chưa thể gửi hồ sơ"}</h2>

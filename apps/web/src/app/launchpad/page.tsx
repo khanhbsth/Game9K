@@ -2,7 +2,7 @@ import { getLocale } from '@/lib/i18n/server';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SiteHeader } from '@/components/site-header';
-import { SectionIllustration } from '@/components/section-illustration';
+import { HeroFolio } from '@/components/hero-folio';
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
@@ -19,7 +19,7 @@ export default async function LaunchpadPage() {
       <section id="main-content" tabIndex={-1} className="catalog-hero section-theme-hero">
         <div className="section-theme-copy"><h1>Launchpad.</h1>
         <p className="intro">{locale === "en" ? "Learn about the proposed space for educational game projects, their milestones and review process." : "Tìm hiểu định hướng không gian dành cho dự án game giáo dục, các mốc tiến độ và quy trình thẩm định."}</p>
-        </div><SectionIllustration variant="launchpad" />
+        </div><HeroFolio plate="grid" locale={locale} />
       </section>
       <section className="page-panel">
         <h2>{locale === "en" ? "Project listings are not available yet" : "Danh sách dự án chưa khả dụng"}</h2>

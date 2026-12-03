@@ -2,7 +2,7 @@ import { getLocale } from '@/lib/i18n/server';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SiteHeader } from '@/components/site-header';
-import { SectionIllustration } from '@/components/section-illustration';
+import { HeroFolio } from '@/components/hero-folio';
 import { createClient } from '@/lib/supabase/server';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -55,7 +55,7 @@ export default async function PassportPage() {
       <section id="main-content" tabIndex={-1} className="catalog-hero section-theme-hero">
         <div className="section-theme-copy"><h1>{locale === "en" ? "Your passport." : "Passport của bạn."}</h1>
         <p className="intro">{locale === "en" ? "Passport is intended to bring your learning progress and achievements together in one place." : "Tìm hiểu định hướng Passport cho tiến độ học tập và thành tựu trên GAME9K."}</p>
-        </div><SectionIllustration variant="passport" />
+        </div><HeroFolio plate="heart" locale={locale} />
       </section>
       {account.signedIn ? (
         <section className="page-panel">

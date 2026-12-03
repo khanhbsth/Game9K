@@ -2,7 +2,7 @@ import { getLocale } from '@/lib/i18n/server';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SiteHeader } from '@/components/site-header';
-import { SectionIllustration } from '@/components/section-illustration';
+import { HeroFolio } from '@/components/hero-folio';
 import { loadCatalog } from './catalog-data';
 import { parseCatalogPage } from './catalog-page';
 
@@ -41,7 +41,7 @@ export default async function GamesPage({
         
         <div className="section-theme-copy"><h1>{locale === "en" ? "Games worth discovering." : "Những trò chơi đáng để khám phá."}</h1>
         <p className="intro">{locale === "en" ? "Each game in the catalogue has been reviewed and published by GAME9K." : "Mỗi trò chơi trong danh mục đều đã qua thẩm định và được xuất bản bởi GAME9K."}</p>
-        </div><SectionIllustration variant="catalog" />
+        </div><HeroFolio plate="hashmap" locale={locale} />
       </section>
       <section className="concept-callout" aria-labelledby="concept-callout-title">
         <div><h2 id="concept-callout-title">{locale === 'en' ? 'Explore game concepts' : 'Khám phá ý tưởng game'}</h2><p>{locale === 'en' ? 'Six illustrative ideas, separate from the published catalogue. Not playable or approved.' : 'Sáu ý tưởng minh họa, tách biệt với danh mục đã xuất bản. Chưa thể chơi hoặc được phê duyệt.'}</p></div>
