@@ -154,6 +154,7 @@ const adminVi: Record<string, string> = {
   "API unavailable; demo data shown.": "API không khả dụng; đang hiển thị dữ liệu demo.",
   "Invalid submissions response.": "Dữ liệu hồ sơ từ API không hợp lệ.",
   "Could not connect to the Admin API.": "Không thể kết nối tới API quản trị.",
+  "Admin API request failed.": "Yêu cầu tới API quản trị không thành công.",
   "Recorded (demo)": "Đã ghi nhận (demo)"
 };
 const adminEn: Record<string, string> = {
@@ -410,7 +411,7 @@ function AdminContent({ locale }: { locale: Locale }) {
           {view === 'reviews' && <>
             <div className="page-heading"><div><h1>{tr("Game Review Queue")}</h1><p className="subheading">{tr("Đánh giá chất lượng giáo dục, trải nghiệm, quyền IP và an toàn trước khi xuất bản.")}</p></div><StatusPill status="Reviewer workspace" /></div>
             <div className="columns review-columns">
-              <div className="panel"><div className="toolbar"><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("Search game or studio…")} aria-label={tr("Search submissions")} /><select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={tr("Filter status")}><option value="all">{tr("All statuses")}</option><option value="In Review">{tr("In Review")}</option><option value="Changes Requested">{tr("Changes Requested")}</option><option value="Approved">{tr("Approved")}</option><option value="Rejected">{tr("Rejected")}</option><option value="Unknown">{tr("Unknown")}</option><option value="Published">{tr("Published")}</option></select></div>
+              <div className="panel"><div className="toolbar"><input disabled={mutationPending} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("Search game or studio…")} aria-label={tr("Search submissions")} /><select disabled={mutationPending} value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={tr("Filter status")}><option value="all">{tr("All statuses")}</option><option value="In Review">{tr("In Review")}</option><option value="Changes Requested">{tr("Changes Requested")}</option><option value="Approved">{tr("Approved")}</option><option value="Rejected">{tr("Rejected")}</option><option value="Unknown">{tr("Unknown")}</option><option value="Published">{tr("Published")}</option></select></div>
                 <p className="footnote" role="status" aria-atomic="true">{!apiLoading && (locale === 'en' ? `${filtered.length} ${filtered.length === 1 ? 'submission' : 'submissions'} shown.` : `Đang hiển thị ${filtered.length} hồ sơ.`)}</p>
                 <div className="queue">{filtered.map((item) => <QueueRow key={item.id} item={item} demo={!apiConnected} disabled={mutationPending} selected={item.id === selected} onClick={() => selectItem(item)} />)}{!apiLoading && filtered.length === 0 && <p className="empty">{tr("No submissions match this filter.")}</p>}</div>
               </div>
