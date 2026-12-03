@@ -1,3 +1,5 @@
+import '../components/test-rig/kit/iso.css';
+import '../components/test-rig/examples/test-rig/stretch.css';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { Red_Hat_Display, Red_Hat_Text, Red_Hat_Mono } from 'next/font/google';

@@ -1,6 +1,7 @@
 import { getLocale } from '@/lib/i18n/server';
 import Link from 'next/link';
 import { SiteHeader } from '@/components/site-header';
+import { TestRigObject } from '@/components/test-rig/TestRigObject';
 
 const pillars = [
   { code: 'K1', title: 'Khám phá tri thức', detail: 'Game giáo dục được tuyển chọn theo độ tuổi, chủ đề và mục tiêu học tập.' },
@@ -35,12 +36,19 @@ export default async function Home() {
 
         <div className="home-field-guide">
           <div className="home-field-guide-caption"><span>{locale === 'en' ? 'A considered place to play' : 'Một không gian chơi có chọn lọc'}</span><span>GAME9K</span></div>
+          <div className="home-landscape-scene">
           <div className="home-landscape" aria-hidden="true">
             <div className="home-landscape-sun" />
             <div className="home-landscape-hill home-landscape-hill-back" />
             <div className="home-landscape-hill home-landscape-hill-front" />
             <div className="home-landscape-path" />
             <div className="home-landscape-gate"><span /><span /><span /></div>
+          </div>
+          <div className="home-rig-card">
+            <div className="home-rig-heading"><span>{locale === 'en' ? 'INTERACTIVE OBJECT / 06' : 'VẬT THỂ TƯƠNG TÁC / 06'}</span><strong>{locale === 'en' ? 'TEST RIG / PRESS & PULL' : 'GIÀN THỬ / NHẤN & KÉO'}</strong></div>
+            <div className="home-rig-frame"><TestRigObject locale={locale} /></div>
+            <div className="home-rig-footer"><span>{locale === 'en' ? 'Press and drag, or use Space and arrow keys.' : 'Nhấn kéo, hoặc dùng Space và phím mũi tên.'}</span> <a href="/anatomy/THIRD_PARTY_NOTICES.txt">Anatomy · MIT</a></div>
+          </div>
           </div>
           <p className="home-field-guide-note">{locale === 'en' ? 'Curiosity, creativity and care.' : 'Tò mò, sáng tạo và quan tâm.'}</p>
         </div>
