@@ -46,3 +46,31 @@ test('catalog and optional subject failures remain independent', async () => {
     }
   } finally { globalThis.fetch = originalFetch; }
 });
+
+
+test('rejects invalid pagination and IDs without masking independent facet failures', async () => {
+  const originalFetch = globalThis.fetch;
+  let catalogPayload = catalog;
+  let facetPayload = facets;
+  globalThis.fetch = async (url) => Response.json(String(url).endsWith('/subjects') ? facetPayload : catalogPayload);
+  try {
+    for (const pagination of [
+      { ...catalog.pagination, page: 1 }, { ...catalog.pagination, page_size: 0 },
+      { ...catalog.pagination, total: -1 }, { ...catalog.pagination, total: 1.5 },
+      { ...catalog.pagination, total_pages: 3 }, { ...catalog.pagination, page_size: 51 },
+    ]) {
+      catalogPayload = { ...catalog, pagination };
+      assert.equal((await loadCatalog('https://example.test', query)).unavailable, true);
+    }
+    for (const items of [[{ ...catalog.items[0], game_id: '' }], [catalog.items[0], catalog.items[0]]]) {
+      catalogPayload = { ...catalog, items };
+      assert.equal((await loadCatalog('https://example.test', query)).unavailable, true);
+    }
+    catalogPayload = catalog;
+    for (facetPayload of [{ items: [{ subject: 'Science', game_count: -1 }] }, { items: [{ subject: ' ', game_count: 1 }] }, { items: [facets.items[0], facets.items[0]] }, null]) {
+      const result = await loadCatalog('https://example.test', query);
+      assert.equal(result.unavailable, false);
+      assert.equal(result.subjectsUnavailable, true);
+    }
+  } finally { globalThis.fetch = originalFetch; }
+});

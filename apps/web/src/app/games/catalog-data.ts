@@ -42,13 +42,19 @@ export async function loadCatalog(apiBase: string | undefined, query: CatalogQue
     ]);
     if (catalogResult.status !== 'fulfilled' || !catalogResult.value.ok) return unavailable;
     const data = await catalogResult.value.json() as CatalogResponse;
-    if (!data || !Array.isArray(data.items) || !data.items.every((game) => game && typeof game.game_id === 'string' && typeof game.title === 'string' && typeof game.studio_name === 'string' && typeof game.version_no === 'string' && (game.summary === null || typeof game.summary === 'string')) || !data.pagination || typeof data.pagination.total !== 'number' || typeof data.pagination.total_pages !== 'number' || typeof data.pagination.page !== 'number') return unavailable;
+    const pagination = data?.pagination;
+    if (!data || !Array.isArray(data.items) || !data.items.every((game) => game && typeof game.game_id === 'string' && game.game_id.trim() && typeof game.title === 'string' && typeof game.studio_name === 'string' && typeof game.version_no === 'string' && (game.summary === null || typeof game.summary === 'string')) ||
+        new Set(data.items.map((game) => game.game_id)).size !== data.items.length || !pagination ||
+        !Number.isSafeInteger(pagination.page) || pagination.page !== query.page ||
+        !Number.isSafeInteger(pagination.page_size) || pagination.page_size < 1 || pagination.page_size > 50 ||
+        !Number.isSafeInteger(pagination.total) || pagination.total < 0 ||
+        !Number.isSafeInteger(pagination.total_pages) || pagination.total_pages !== Math.ceil(pagination.total / pagination.page_size)) return unavailable;
     let subjects: SubjectFacet[] = [];
     let subjectsUnavailable = false;
     try {
       if (facetsResult.status !== 'fulfilled' || !facetsResult.value.ok) throw new Error('Subject filters unavailable');
       const facets = await facetsResult.value.json() as { items: SubjectFacet[] };
-      if (!Array.isArray(facets.items) || !facets.items.every((item) => item && typeof item.subject === 'string' && typeof item.game_count === 'number')) throw new Error('Invalid subject filters');
+      if (!facets || !Array.isArray(facets.items) || !facets.items.every((item) => item && typeof item.subject === 'string' && item.subject.trim() && Number.isSafeInteger(item.game_count) && item.game_count >= 0) || new Set(facets.items.map((item) => item.subject)).size !== facets.items.length) throw new Error('Invalid subject filters');
       subjects = facets.items;
     } catch {
       subjectsUnavailable = true;

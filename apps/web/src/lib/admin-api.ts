@@ -1,4 +1,5 @@
 import { createClient } from './supabase/client';
+import { fetchAdmin } from './admin-fetch';
 
 const apiBase = process.env.NEXT_PUBLIC_GAME9K_API_URL?.replace(/\/$/, '');
 
@@ -7,7 +8,7 @@ export async function adminApi<T>(path: string, init?: RequestInit): Promise<T> 
   const { data } = await createClient().auth.getSession();
   const token = data.session?.access_token;
   if (!token) throw new Error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
-  const response = await fetch(`${apiBase}/v1/admin/curation${path}`, {
+  const response = await fetchAdmin(`${apiBase}/v1/admin/curation${path}`, {
     ...init,
     headers: {
       Authorization: `Bearer ${token}`,
