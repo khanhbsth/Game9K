@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SiteHeader } from '@/components/site-header';
 import { loadCatalog } from './catalog-data';
+import { parseCatalogPage } from './catalog-page';
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
@@ -23,8 +24,7 @@ export default async function GamesPage({
   const params = await searchParams;
   const q = typeof params.q === 'string' ? params.q.slice(0, 120) : '';
   const subject = typeof params.subject === 'string' ? params.subject.slice(0, 48) : '';
-  const pageParam = typeof params.page === 'string' ? params.page : '';
-  const page = /^\d+$/.test(pageParam) ? Math.max(1, Number(pageParam)) : 1;
+  const page = parseCatalogPage(params.page);
   const sort = params.sort === 'title_asc' ? 'title_asc' : 'newest';
   const { data, unavailable, subjects, subjectsUnavailable } = await loadCatalog(
     process.env.NEXT_PUBLIC_GAME9K_API_URL,
@@ -51,7 +51,7 @@ export default async function GamesPage({
       {unavailable ? (
         <section className="catalog-empty"><h2>{locale === "en" ? "Catalogue temporarily unavailable" : "Danh mục tạm thời chưa khả dụng"}</h2><p>{locale === "en" ? "GAME9K cannot connect to the catalogue API. Please try again later." : "GAME9K chưa kết nối được Catalog API. Vui lòng thử lại sau."}</p></section>
       ) : data && data.items.length === 0 ? (
-        <section className="catalog-empty"><h2>{locale === "en" ? "No matching games" : "Chưa có game phù hợp"}</h2><p>{locale === "en" ? "The catalogue only shows approved and published games." : "Danh mục chỉ hiển thị game đã được duyệt và xuất bản."}</p></section>
+        <section className="catalog-empty"><h2>{page > 1 ? (locale === "en" ? "No games on this page" : "Không có game trên trang này") : (locale === "en" ? "No matching games" : "Chưa có game phù hợp")}</h2><p>{locale === "en" ? "The catalogue only shows approved and published games." : "Danh mục chỉ hiển thị game đã được duyệt và xuất bản."}</p>{page > 1 && <Link href={`/games?${new URLSearchParams({ ...(q ? { q } : {}), ...(subject ? { subject } : {}), sort, page: '1' })}`}>{locale === 'en' ? 'Return to first page' : 'Về trang đầu'}</Link>}</section>
       ) : (
         <>
           <p className="catalog-count">{data?.pagination.total ?? 0} {locale === "en" ? "published games" : "game đã xuất bản"}</p>
@@ -59,10 +59,10 @@ export default async function GamesPage({
             {data?.items.map((game) => (
               <article className="game-card" key={game.game_id}>
                 <p className="game-card-kicker">{game.studio_name} · v{game.version_no}</p>
-                <h2><Link href={`/games/${game.game_id}`}>{game.title}</Link></h2>
+                <h2><Link href={`/games/${encodeURIComponent(game.game_id)}`}>{game.title}</Link></h2>
                 <p>{game.summary || (locale === 'en' ? 'An educational game curated by GAME9K.' : 'Game giáo dục đã được GAME9K tuyển chọn.')}</p>
                 <div className="game-tags">{values(game.subject_tags).map((tag) => <span key={tag}>{tag}</span>)}</div>
-                <Link className="game-card-link" href={`/games/${game.game_id}`}>{locale === "en" ? "View details" : "Xem chi tiết"}</Link>
+                <Link className="game-card-link" href={`/games/${encodeURIComponent(game.game_id)}`}>{locale === "en" ? "View details" : "Xem chi tiết"}</Link>
               </article>
             ))}
           </section>

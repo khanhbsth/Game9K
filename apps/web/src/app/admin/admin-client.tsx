@@ -16,6 +16,7 @@ const adminVi: Record<string, string> = {
   "Demo policy: funding execution locked": "Chính sách demo: giải ngân bị khóa",
   "MVP · Mixed data sources": "MVP · Nguồn dữ liệu hỗn hợp",
   "Submissions loaded from API": "Hồ sơ game tải từ API",
+  "The API returns up to 100 submissions. Counts and filters reflect only the loaded results.": "API trả về tối đa 100 hồ sơ. Số đếm và bộ lọc chỉ áp dụng cho các hồ sơ đã tải.",
   "Prototype data: safety reports, milestones, audit events and governance controls are simulated, even when submissions use the API.": "Dữ liệu mẫu: báo cáo an toàn, cột mốc, nhật ký và kiểm soát quản trị được mô phỏng, kể cả khi hồ sơ game dùng API.",
   "Project: Brain Quest": "Dự án: Brain Quest",
   "Science · Biology": "Khoa học · Sinh học",
@@ -105,6 +106,7 @@ const adminVi: Record<string, string> = {
   "Request changes": "Yêu cầu chỉnh sửa",
   "Reject": "Từ chối",
   "Select a submission.": "Chọn một hồ sơ.",
+  "The selected submission is outside the current filter. Clear the filter or choose another submission.": "Hồ sơ đã chọn không nằm trong bộ lọc hiện tại. Hãy xóa bộ lọc hoặc chọn hồ sơ khác.",
   "Select score": "Chọn điểm",
   "This submission cannot be reviewed in its current status.": "Không thể thẩm định hồ sơ ở trạng thái hiện tại.",
   "Learning objective clarity": "Mục tiêu học tập rõ ràng",
@@ -151,6 +153,7 @@ const adminVi: Record<string, string> = {
   "Connected · data loaded from API": "Đã kết nối · dữ liệu tải từ API",
   "API unavailable; demo data shown.": "API không khả dụng; đang hiển thị dữ liệu demo.",
   "Invalid submissions response.": "Dữ liệu hồ sơ từ API không hợp lệ.",
+  "Could not connect to the Admin API.": "Không thể kết nối tới API quản trị.",
   "Recorded (demo)": "Đã ghi nhận (demo)"
 };
 const adminEn: Record<string, string> = {
@@ -277,13 +280,14 @@ function AdminContent({ locale }: { locale: Locale }) {
     return () => controller.abort();
   }, [locale]);
 
-  const active = items.find((item) => item.id === selected) ?? items[0];
-  const reviewDisabled = mutationPending || !active || !isReviewable(active.status);
   const pendingReviews = items.filter((item) => isReviewable(item.status));
   const filtered = useMemo(() => items.filter((item) =>
     (filter === 'all' || item.status === filter) &&
     `${item.title} ${item.studio}`.toLowerCase().includes(search.toLowerCase())
   ), [items, filter, search]);
+  const selectedItem = items.find((item) => item.id === selected);
+  const active = filtered.find((item) => item.id === selected);
+  const reviewDisabled = mutationPending || !active || !isReviewable(active.status);
 
   function notify(message: string) {
     if (toastTimer.current !== null) clearTimeout(toastTimer.current);
@@ -386,6 +390,7 @@ function AdminContent({ locale }: { locale: Locale }) {
         <header className="topbar"><div className="breadcrumb">GAME9K <span>/</span> {tr(labels[view])}</div><div className="top-actions"><LanguageSwitch locale={locale} /><span className="role">{tr("REVIEWER VIEW")}</span><span className="avatar">AD</span></div></header>
         <div className="page-content">
           <div className="notice" role="status">{apiLoading || apiConnected ? tr(apiMessage) : `${locale === "en" ? "DEMO MODE" : "CHẾ ĐỘ DEMO"} · ${tr(apiMessage)}`}</div>
+          {apiConnected && !apiLoading && ['overview', 'reviews', 'publishing'].includes(view) && <div className="notice">{tr("The API returns up to 100 submissions. Counts and filters reflect only the loaded results.")}</div>}
           {mutationPending && <div className="notice" role="status">{locale === 'en' ? 'Saving changes…' : 'Đang lưu thay đổi…'}</div>}
           {['overview', 'safety', 'projects', 'audit', 'settings'].includes(view) && <div className="notice">{tr("Prototype data: safety reports, milestones, audit events and governance controls are simulated, even when submissions use the API.")}</div>}
           {view === 'overview' && <>
@@ -397,7 +402,7 @@ function AdminContent({ locale }: { locale: Locale }) {
               <Stat label="Funding execution" value="LOCKED" note="MVP policy enforced" alert />
             </div>
             <div className="columns">
-              <div className="panel"><PanelTitle title="Review tasks" extra="Queue snapshot" /><div className="queue">{pendingReviews.map((item) => <QueueRow key={item.id} item={item} demo={!apiConnected} disabled={mutationPending} onClick={() => { selectItem(item); setView('reviews'); }} />)}{!apiLoading && pendingReviews.length === 0 && <p className="empty">{tr("No submissions awaiting review.")}</p>}</div></div>
+              <div className="panel"><PanelTitle title="Review tasks" extra="Queue snapshot" /><div className="queue">{pendingReviews.map((item) => <QueueRow key={item.id} item={item} demo={!apiConnected} disabled={mutationPending} onClick={() => { setSearch(''); setFilter('all'); selectItem(item); setView('reviews'); }} />)}{!apiLoading && pendingReviews.length === 0 && <p className="empty">{tr("No submissions awaiting review.")}</p>}</div></div>
               <div className="panel"><PanelTitle title="Governance controls" extra="Healthy" /><Control label="Launchpad payment execution" detail="MVP hard lock" value="OFF" /><Control label="Token / investment issuance" detail="No routes or contracts exposed" value="OFF" /><Control label="XP ledger mutation" detail="Append-only DB policy" value="ON" good /><Control label="Reviewer conflict gate" detail="Required before decision" value="ON" good /></div>
             </div>
           </>}
@@ -406,6 +411,7 @@ function AdminContent({ locale }: { locale: Locale }) {
             <div className="page-heading"><div><h1>{tr("Game Review Queue")}</h1><p className="subheading">{tr("Đánh giá chất lượng giáo dục, trải nghiệm, quyền IP và an toàn trước khi xuất bản.")}</p></div><StatusPill status="Reviewer workspace" /></div>
             <div className="columns review-columns">
               <div className="panel"><div className="toolbar"><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("Search game or studio…")} aria-label={tr("Search submissions")} /><select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={tr("Filter status")}><option value="all">{tr("All statuses")}</option><option value="In Review">{tr("In Review")}</option><option value="Changes Requested">{tr("Changes Requested")}</option><option value="Approved">{tr("Approved")}</option><option value="Rejected">{tr("Rejected")}</option><option value="Unknown">{tr("Unknown")}</option><option value="Published">{tr("Published")}</option></select></div>
+                <p className="footnote" role="status" aria-atomic="true">{!apiLoading && (locale === 'en' ? `${filtered.length} ${filtered.length === 1 ? 'submission' : 'submissions'} shown.` : `Đang hiển thị ${filtered.length} hồ sơ.`)}</p>
                 <div className="queue">{filtered.map((item) => <QueueRow key={item.id} item={item} demo={!apiConnected} disabled={mutationPending} selected={item.id === selected} onClick={() => selectItem(item)} />)}{!apiLoading && filtered.length === 0 && <p className="empty">{tr("No submissions match this filter.")}</p>}</div>
               </div>
               <div className="panel workbench">
@@ -421,7 +427,7 @@ function AdminContent({ locale }: { locale: Locale }) {
                   <label className="conflict"><input type="checkbox" disabled={reviewDisabled} checked={noConflict} onChange={(e) => setNoConflict(e.target.checked)} /> {tr("Tôi xác nhận không có xung đột lợi ích với studio/dự án này.")}</label>
                   <div className="decision-actions"><button className="button success" disabled={reviewDisabled} onClick={() => decide('accept')}>{tr("Accept")}</button><button className="button secondary" disabled={reviewDisabled} onClick={() => decide('changes')}>{tr("Request changes")}</button><button className="button danger" disabled={reviewDisabled} onClick={() => decide('reject')}>{tr("Reject")}</button></div>
                   <p className="footnote">{apiConnected ? (locale === "en" ? "Decisions are submitted to the API." : "Quyết định được gửi tới API.") : tr("Quyết định chỉ thay đổi dữ liệu demo trong trình duyệt; chưa gọi API.")}</p>
-                </> : !apiLoading && <p className="empty">{tr("Select a submission.")}</p>}
+                </> : !apiLoading && <p className="empty">{tr(selectedItem ? "The selected submission is outside the current filter. Clear the filter or choose another submission." : "Select a submission.")}</p>}
               </div>
             </div>
           </>}
